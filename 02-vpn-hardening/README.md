@@ -43,6 +43,7 @@ UDP_IN = "...,openvpn,wireguard"
 UDP_OUT = "...,openvpn,wireguard"
 UDP6_IN = "...,openvpn,wireguard"
 UDP6_OUT = "...,openvpn,wireguard"
+```
 
 ## 3. Installation (Ubuntu 22.04 & 24.04)
 
