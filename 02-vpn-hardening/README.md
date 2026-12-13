@@ -45,6 +45,8 @@ UDP6_IN = "...,openvpn,wireguard"
 UDP6_OUT = "...,openvpn,wireguard"
 ```
 
+---
+
 ## 3. Installation (Ubuntu 22.04 & 24.04)
 
 1. Choose **either** `csfpre-snat.sh` (Static IP) **or** `csfpre-masquerade.sh` (Dynamic IP) and copy it to `/usr/local/csf/bin/csfpre.sh`.
