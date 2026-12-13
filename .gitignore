@@ -1,0 +1,19 @@
+# Sensitive API keys & credentials
+*.key
+config/*.key
+!config/*.key.example
+
+# Runtime data, caches, archives & logs
+data/
+logs/
+*.log
+*.bak
+*.tmp
+
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*~
+__pycache__/
+*.pyc
