@@ -84,20 +84,31 @@ Ubuntu Server 24.04 introduces major changes to the firewall stack:
 
 ### Ubuntu 24.04 Setup Steps
 
-1. Copy **either** `wg-nat-snat.sh` **or** `wg-nat-masquerade.sh` to `/usr/local/bin/wg-nat.sh`, update `WAN_IF` (and your IPs if using SNAT), and make it executable:
+1. Copy **either** `wg-nat-snat.sh` (Static IP) **or** `wg-nat-masquerade.sh` (Dynamic IP) to `/usr/local/bin/wg-nat.sh`:
+
+```bash
+# Example for Static IP (SNAT):
+curl -fsSL https://raw.githubusercontent.com/africabloe/csf-toolkit/refs/heads/main/02-vpn-hardening/wg-nat-snat.sh -o /usr/local/bin/wg-nat.sh
+
+# Example for Dynamic IP (MASQUERADE):
+curl -fsSL https://raw.githubusercontent.com/africabloe/csf-toolkit/refs/heads/main/02-vpn-hardening/wg-nat-masquerade.sh -o /usr/local/bin/wg-nat.sh
+```
+
+2. Edit `/usr/local/bin/wg-nat.sh` to update `WAN_IF` (and your public IPs if using `SNAT`), then make it executable:
 
 ```bash
 chmod +x /usr/local/bin/wg-nat.sh
 ```
 
-2. Copy `wg-nat.service` to `/etc/systemd/system/wg-nat.service` and enable it:
+3. Copy `wg-nat.service` to `/etc/systemd/system/wg-nat.service` and enable it:
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/africabloe/csf-toolkit/refs/heads/main/02-vpn-hardening/wg-nat.service -o /etc/systemd/system/wg-nat.service
 systemctl daemon-reload
 systemctl enable --now wg-nat.service
 ```
 
-3. Restart CSF and re-apply NAT:
+4. Restart CSF and re-apply NAT:
 
 ```bash
 csf -ra && /usr/local/bin/wg-nat.sh
