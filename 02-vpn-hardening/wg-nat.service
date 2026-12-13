@@ -1,0 +1,16 @@
+# Systemd Service for VPN NAT (runs after CSF on Ubuntu 24.04)
+# Target path on server: /etc/systemd/system/wg-nat.service
+
+[Unit]
+Description=WireGuard & OpenVPN NAT Rules (runs after CSF)
+After=network-online.target lfd.service wg-quick@wg0.service openvpn-server@server.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/local/bin/wg-nat.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
