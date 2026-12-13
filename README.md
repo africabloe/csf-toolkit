@@ -6,10 +6,10 @@ Developed and battle-tested over **3+ years** on live production servers.
 
 ## Tested Environment
 
-* **OS:** Ubuntu Server 22.04.5 LTS / 24.04.5 LTS
-* **Control Panel:** Webmin & Virtualmin
-* **Firewall:** CSF / LFD (`v15.10`)
-* **VPN:** Nyr's WireGuard & Nyr's OpenVPN
+- **OS:** Ubuntu Server 22.04.5 LTS / 24.04.5 LTS
+- **Control Panel:** [Webmin](https://github.com/webmin/webmin) & [Virtualmin](https://github.com/virtualmin/virtualmin-gpl)
+- **Firewall:** [CSF / LFD (v15.10)](https://github.com/Aetherinox/csf-firewall)
+- **VPN:** [Nyr's WireGuard](https://github.com/Nyr/wireguard-install) & [Nyr's OpenVPN](https://github.com/Nyr/openvpn-install)
 
 > **Stability Note:** For production servers, it is recommended to disable automatic CSF updates (`AUTO_UPDATES = "0"` in `/etc/csf/csf.conf`) and stick to a verified, stable release rather than blindly upgrading to major rewrites.
 
