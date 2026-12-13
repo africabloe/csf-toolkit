@@ -49,15 +49,21 @@ UDP6_OUT = "...,openvpn,wireguard"
 
 ## 3. Installation (Ubuntu 22.04 & 24.04)
 
-1. Choose **either** `csfpre-snat.sh` (Static IP) **or** `csfpre-masquerade.sh` (Dynamic IP) and copy it to `/usr/local/csf/bin/csfpre.sh`.
+1. Choose **either** `csfpre-snat.sh` (Static IP) **or** `csfpre-masquerade.sh` (Dynamic IP) and copy its contents (or download it via `curl`/`wget`) into `/usr/local/csf/bin/csfpre.sh`:
+   ```bash
+   # Example for Static IP (SNAT):
+   curl -fsSL https://raw.githubusercontent.com/africabloe/csf-toolkit/refs/heads/main/02-vpn-hardening/csfpre-snat.sh -o /usr/local/csf/bin/csfpre.sh
+
+   # Example for Dynamic IP (MASQUERADE):
+   curl -fsSL https://raw.githubusercontent.com/africabloe/csf-toolkit/refs/heads/main/02-vpn-hardening/csfpre-masquerade.sh -o /usr/local/csf/bin/csfpre.sh
+   ```
 2. Edit `/usr/local/csf/bin/csfpre.sh`:
-   * Set `WAN_IF` to your public network interface (default `eth0`; change to `ens3` or `enp1s0` if needed).
+   * Set `WAN_IF` to your public network interface (default `eth0`; check yours with `ip route | grep default` and change to `ens3` or `enp1s0` if needed).
    * If using `SNAT`, replace `YOUR_PUBLIC_IPV4` and `YOUR_PUBLIC_IPV6` with your actual public IPs.
 3. Make the script executable:
-
-```bash
-chmod +x /usr/local/csf/bin/csfpre.sh
-```
+   ```bash
+   chmod +x /usr/local/csf/bin/csfpre.sh
+   ```
 
 > **Why `csfpre.sh` is essential:** It adds the required `INPUT`, `OUTPUT`, `FORWARD`, and NAT rules for `wg0` and `tun+` (IPv4 & IPv6) before CSF loads its main ruleset.
 
