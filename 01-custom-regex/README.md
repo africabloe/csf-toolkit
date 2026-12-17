@@ -155,6 +155,7 @@ For extreme DDoS or aggressive port-scanning events where you want the server to
 
 * **When to use:** Only during an active volumetric scan or attack.
 * **What it does:** Appends a silent `DROP` rule at the end of `LOCALINPUT` (for `NEW` connections not already accepted by CSF's `ALLOW` or open-port rules).
+* **Avoid Lockouts:** Always keep your custom SSH, Webmin, and VPN (OpenVPN/WireGuard) ports in the Stealth Mode `RETURN` whitelist—otherwise you will lock yourself out immediately upon reload.
 * **Important:** Remove or comment out the rules and run `csf -ra` once the attack subsides so normal firewall logging (`IPTABLES_LOG`) and LFD port-probe detectors resume working.
 
 ---
