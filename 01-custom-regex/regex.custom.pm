@@ -298,3 +298,5 @@ if (($lgfile eq $config{BIND_LOG}) and ($line =~ /client @\S+ (\S+)#\d+.*zone tr
 }
 
 1;
+
+
