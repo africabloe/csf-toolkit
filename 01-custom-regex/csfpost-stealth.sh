@@ -6,6 +6,10 @@
 # IMPORTANT: Replace 2222, 10000, 20000, 1194, 51820 with your real ports!
 # =======================================================================
 
+# Target action for unmatched packets:
+#   "DROP"   = Silent drop with no response (true stealth / dark host)
+#   "REJECT" = Block and send ICMP/RST unreachable back to sender
+#   "LOG"    = Dry-run / testing mode (logs matching packets without blocking)
 ACTION="DROP"
 
 # -----------------------------------------------------------------------
