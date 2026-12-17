@@ -117,7 +117,7 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by defaultâ
 
 | Rule Tag | Target Log Variable | Trigger | Blocked Ports | Purpose |
 | :--- | :--- | :---: | :---: | :--- |
-| `apache_bad_bot` | `CUSTOM1_LOG`..`5_LOG` | 2 | `80,443` | WordPress/CMS scanners & PHP-FPM probes (`AH01071`, `AH01630`, etc.) |
+| `apache_bad_bot` | `HTACCESS_LOG`, `CUSTOM1_LOG`..`5_LOG` | 2 | `80,443` | WordPress/CMS scanners & PHP-FPM probes (`AH01071`, `AH01630`, etc.) |
 | `mysaslmatch` | `SMTPAUTH_LOG`, `POP3D_LOG`, `IMAPD_LOG` | 3 | `25,465,587,993,995` | Postfix SMTP AUTH / SASL brute-force failures |
 | `postfix_rate_limit` | `POP3D_LOG`, `IMAPD_LOG` | 3 | `25,465,587` | Postfix connection rate-limit abuse (with `%exceptions` whitelist) |
 | `dovecot_auth_bruteforce` | `SMTPAUTH_LOG` | 2 | `993,995,110,143` | Dovecot PAM authentication failures & unknown users |
