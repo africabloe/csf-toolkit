@@ -1,0 +1,165 @@
+# Custom LFD Regex Rules & Stealth Mode for CSF
+
+Production-tested **LFD Perl regex detectors** and a **temporary Stealth Mode shield** for **ConfigServer Security & Firewall (CSF)** on Ubuntu Server 22.04 and 24.04 (Webmin & Virtualmin).
+
+**Use only the rules you need.** Every detector in `regex.custom.pm` is independent—pick the ones that match your server's services and adjust thresholds, ports, or ban durations to fit your environment.
+
+> **Why Custom LFD Regex instead of ModSecurity or mod_evasive?**
+> Heavyweight WAF modules like ModSecurity and `mod_evasive` are notoriously noisy and difficult to tune alongside dynamic CMS platforms like **WordPress** and **OpenCart**, often blocking legitimate users, AJAX calls, or admin actions. Parsing Apache, Mail, DNS, and Netfilter logs directly via LFD gives you near-zero overhead, surgical precision, and full control over what gets blocked.
+
+---
+
+## Files in This Module
+
+| Repository File | Target Path on Server | Purpose |
+| :--- | :--- | :--- |
+| **`regex.custom.pm`** | `/usr/local/csf/bin/regex.custom.pm` | 13 custom LFD Perl regex detectors (Web, Mail, DNS, Port Probes, Scanners) |
+| **`csfpost-stealth.sh`** | `/usr/local/csf/bin/csfpost.sh` | Temporary silent `DROP` shield for active DDoS / heavy scan mitigation |
+
+---
+
+## 1. How Custom Regexes & `LF_TRIGGER` Work
+
+Before enabling any rule, keep these core CSF/LFD behaviors in mind:
+
+* **`LF_TRIGGER = "1"` is required:** All custom regex rules inside `regex.custom.pm` depend on the global `LF_TRIGGER` setting in `/etc/csf/csf.conf` being enabled (`"1"`). If `LF_TRIGGER = "0"`, custom regex rules will not execute.
+* **Individual Thresholds Override the Global Limit:** When `LF_TRIGGER = "1"`, LFD uses the numeric threshold defined inside each rule's `return` statement rather than the global `LF_TRIGGER` count.
+* **Anatomy of the `return` Statement:** LFD expects up to 7 positional parameters:
+  ```perl
+  return ( "Log message", \$ip, "rule_tag", "threshold", "ports", "ban_duration", "cloudflare" );
+  ```
+  * **`threshold`**: Number of matches required within `LF_INTERVAL` (default `3600` seconds) before triggering a ban.
+  * **`ports`**: Comma-separated ports to block (e.g., `"80,443"` or `"25,465,587"`), or `"0"` to block the IP across **all ports**.
+  * **`ban_duration`**: Set to `"1"` for a **Permanent Ban** (written directly to `/etc/csf/csf.deny`), or any value `> 1` for a **Temporary Ban** in seconds (e.g., `"86400"` for 24 hours).
+  * **`cloudflare`** *(optional)*: `"0"` (default, disabled) or `"3"` to sync temporary blocks with Cloudflare if configured.
+
+> **Pro-Tip (Auto-Rotating Permanent Bans):** Setting `ban_duration` to `"1"` (Permanent) paired with `DENY_IP_LIMIT = "1500"` in `/etc/csf/csf.conf` acts as an automatic FIFO ring buffer—attackers stay blocked for ~12–15 days and older entries automatically rotate out without bloating temp-ban memory.
+
+---
+## 2. Ubuntu / Virtualmin Log Paths (`csf.conf`)
+
+By default, CSF ships with RHEL/CentOS/cPanel log paths (`/var/log/secure`, `/var/log/messages`, `/var/log/maillog`). On **Ubuntu 22.04 / 24.04 with Webmin & Virtualmin**, update `/etc/csf/csf.conf` with your explicit log paths:
+
+```ini
+HTACCESS_LOG = "/var/log/apache2/error.log"
+MODSEC_LOG   = "/var/log/apache2/error.log"
+SSHD_LOG     = "/var/log/auth.log"
+SU_LOG       = "/var/log/auth.log"
+SUDO_LOG     = "/var/log/auth.log"
+FTPD_LOG     = "/var/log/syslog"
+SMTPAUTH_LOG = "/var/log/auth.log"
+POP3D_LOG    = "/var/log/mail.log"
+IMAPD_LOG    = "/var/log/mail.log"
+IPTABLES_LOG = "/var/log/kern.log"
+SUHOSIN_LOG  = "/var/log/syslog"
+BIND_LOG     = "/var/log/named/bind.log"
+SYSLOG_LOG   = "/var/log/syslog"
+WEBMIN_LOG   = "/var/log/auth.log"
+
+# Explicit Virtualmin virtual host error logs (up to CUSTOM9_LOG)
+CUSTOM1_LOG  = "/var/log/virtualmin/site1.com_error_log"
+CUSTOM2_LOG  = "/var/log/virtualmin/site2.com_error_log"
+CUSTOM3_LOG  = "/var/log/virtualmin/site3.com_error_log"
+CUSTOM4_LOG  = "/var/log/virtualmin/site4.com_error_log"
+CUSTOM5_LOG  = "/var/log/virtualmin/site5.com_error_log"
+```
+
+> **Performance Note:** Pointing `IPTABLES_LOG` to `/var/log/kern.log` instead of `/var/log/syslog` prevents LFD from parsing unrelated system noise, keeping CPU and disk I/O low during heavy port scans. Explicitly mapping `CUSTOM1_LOG`–`CUSTOM9_LOG` ensures reliable file tailing across virtual hosts.
+
+---
+
+## 3. BIND DNS Logging Setup (Prerequisites)
+
+Ubuntu's `bind9` package logs to `systemd-journald` by default and does not create a dedicated log file. To use the `bindcache` and `bindaxfr` detectors:
+
+1. **Create the log directory with proper ownership (AppArmor-compliant):**
+```bash
+sudo mkdir -p /var/log/named
+sudo chown bind:bind /var/log/named
+sudo chmod 755 /var/log/named
+```
+
+2. **Enable logging in `/etc/bind/named.conf.options`** (place outside the `options { ... }` block):
+```text
+logging {
+    channel bind_log {
+        file "/var/log/named/bind.log" versions 10 size 100m;
+        severity info;
+        print-time yes;
+        print-category yes;
+        print-severity yes;
+    };
+
+    category default  { bind_log; };
+    category resolver { bind_log; };
+    category dnssec   { bind_log; };
+    category security { bind_log; };
+};
+```
+Validate and reload BIND:
+```bash
+sudo named-checkconf && sudo systemctl reload named
+```
+
+3. **Configure `/etc/csf/csf.conf` manually** (`BIND_LOG` is locked/read-only in the Webmin UI):
+```ini
+BIND_LOG     = "/var/log/named/bind.log"
+LF_BIND      = "150"
+LF_BIND_PERM = "1"
+```
+*(Keep `LF_BIND` high, e.g., `100`–`150`, to avoid blocking legitimate recursive resolvers; the custom `bindcache` and `bindaxfr` regexes will catch malicious probes on the 2nd attempt.)*
+
+---
+
+## 4. Summary of Custom Detectors (`regex.custom.pm`)
+
+All 11 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default—edit the threshold, port list, or ban duration inside each `return` statement to fit your server:
+
+| Rule Tag | Target Log Variable | Trigger | Blocked Ports | Purpose |
+| :--- | :--- | :---: | :---: | :--- |
+| `apache_bad_bot` | `CUSTOM1_LOG`..`5_LOG` | 2 | `80,443` | WordPress/CMS scanners & PHP-FPM probes (`AH01071`, `AH01630`, etc.) |
+| `mysaslmatch` | `SMTPAUTH_LOG`, `POP3D_LOG`, `IMAPD_LOG` | 3 | `25,465,587,993,995` | Postfix SMTP AUTH / SASL brute-force failures |
+| `postfix_rate_limit` | `POP3D_LOG`, `IMAPD_LOG` | 3 | `25,465,587` | Postfix connection rate-limit abuse (with `%exceptions` whitelist) |
+| `dovecot_auth_bruteforce` | `SMTPAUTH_LOG` | 2 | `993,995,110,143` | Dovecot PAM authentication failures & unknown users |
+| `postfix_tls_abuse` | `SMTPAUTH_LOG`, `POP3D_LOG`, `IMAPD_LOG` | 1 | `25,465,587` | Non-SMTP commands (`HTTP GET`) & invalid TLS SNI probes |
+| `hidden_ssh_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting your custom SSH port (IPv4 & IPv6) |
+| `admin_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting Webmin/Usermin ports (IPv4 & IPv6) |
+| `port_probe` | `IPTABLES_LOG` | 5 | `0` (All) | Generic blocked TCP SYN probes (ignores public service ports) |
+| `masscan_ipv6_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv6 Masscan/ZMap stateless SYN fingerprint (`URGP=0`) |
+| `zmap_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 ZMap fingerprint (`LEN=40`, `WINDOW=65535`, `URGP=0`) |
+| `masscan_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 Masscan fingerprint (`LEN=40`, `WINDOW=1024`, `URGP=0`) |
+| `bindcache` | `BIND_LOG` | 2 | `53` | Unauthorized recursive cache queries / open-resolver scans |
+| `bindaxfr` | `BIND_LOG` | 2 | `53` | Unauthorized DNS zone transfer (`AXFR`) attempts |
+
+### Syntax Check & Reload
+Always validate Perl syntax before restarting LFD (`systemctl restart lfd` reloads `regex.custom.pm` immediately without rebuilding large `ipset` blocklists):
+```bash
+perl -I/usr/local/csf/lib -c /usr/local/csf/bin/regex.custom.pm && sudo systemctl restart lfd
+```
+
+---
+
+## 5. Temporary Stealth Mode (`csfpost.sh`)
+
+For extreme DDoS or aggressive port-scanning events where you want the server to disappear from network scanners without generating `REJECT` / ICMP responses, you can temporarily drop unsolicited incoming packets via `/usr/local/csf/bin/csfpost.sh` (see `csfpost-stealth.sh` in this repository).
+
+* **When to use:** Only during an active volumetric scan or attack.
+* **What it does:** Appends a silent `DROP` rule at the end of `INPUT` (for `NEW` connections not already accepted by CSF's `ALLOW` or open-port rules).
+* **Important:** Remove or comment out the rules and run `csf -ra` once the attack subsides so normal firewall logging (`IPTABLES_LOG`) and LFD port-probe detectors resume working.
+
+---
+
+## 6. Post-Reload Missed Bans Recovery (Manual One-Liner)
+
+When CSF reloads large `ipset` blocklists (`csf -ra`), it holds `/var/run/csf.lock` for a few seconds. If LFD detects an attacker during that brief window, it logs `csf is currently restarting` instead of applying the ban.
+
+To catch and ban any IPs missed during a firewall reload, run this manually **after** `csf -ra` finishes:
+
+```bash
+grep 'csf is currently restarting' /var/log/lfd.log | grep -o '/usr/sbin/csf -d [^ ]*' | sort -u > /tmp/bans.sh
+cat /tmp/bans.sh
+bash /tmp/bans.sh && rm -f /tmp/bans.sh
+```
+
+> **Warning:** Do **not** put `csf -d` commands inside `/usr/local/csf/bin/csfpost.sh`. `csfpost.sh` runs while `/var/run/csf.lock` is still active, which will cause a deadlock.
+
