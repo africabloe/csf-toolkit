@@ -131,6 +131,16 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default�
 | `bindcache` | `BIND_LOG` | 2 | `53` | Unauthorized recursive cache queries / open-resolver scans |
 | `bindaxfr` | `BIND_LOG` | 2 | `53` | Unauthorized DNS zone transfer (`AXFR`) attempts |
 
+### Important Configuration Notes (Ports, Rule Order & Strictness)
+
+* **Placeholder Ports:** All custom ports in the examples (such as `<CUSTOM_SSH_PORT>`, `<CUSTOM_WEBMIN_PORT>`, or `<CUSTOM_OPENVPN_PORT>`) are placeholders. Update the variables at the top of the relevant rules (`hidden_ssh_probe`, `admin_probe`, and the `%ignore` list inside `port_probe`) with your actual ports.
+* **Closed vs. Open Ports (`IPTABLES_LOG`):** Netfilter rules only inspect packets that CSF has **blocked and logged**.
+  * For `hidden_ssh_probe`, monitor the standard closed port (`22`) so any bot probing it gets banned immediately—while keeping your real `<CUSTOM_SSH_PORT>` in the `%ignore` list of `port_probe` so you never lock yourself out.
+  * Similarly, `admin_probe` only triggers if your Webmin/Usermin ports are closed to the public (e.g., restricted via `csf.allow` IP whitelisting).
+* **Rule Order Matters (Top-to-Bottom Execution):** LFD evaluates `regex.custom.pm` sequentially and stops at the first match (`return`). Always keep specific, single-hit fingerprint detectors (`masscan_detect`, `zmap_detect`, `masscan_ipv6_detect`) **above** the generic `port_probe` rule—otherwise `port_probe` will catch the packet first and wait for 5 hits instead of banning immediately.
+* **Strict Defaults (Adjust for General Use):** The default thresholds in this toolkit are tuned for **zero-tolerance** environments (e.g., banning IPv6 probes after 1–3 hits or Apache PHP-FPM errors after 2 hits). On high-traffic public sites or shared servers, consider raising these thresholds (e.g., `3`–`5`) or tightening the IPv6 signature (`LEN=60` and `WINDOW=1024|65535`) to prevent false positives.
+* **Ban Duration & Cloudflare Sync:** Refer to **Section 1** above for details on switching between permanent (`"1"`) and temporary bans (e.g., `"86400"`), as well as enabling Cloudflare synchronization (`"3"`).
+
 ### Syntax Check & Reload
 Always validate Perl syntax before restarting LFD (`systemctl restart lfd` reloads `regex.custom.pm` immediately without rebuilding large `ipset` blocklists):
 ```bash
