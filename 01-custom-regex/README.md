@@ -26,7 +26,7 @@ Before enabling any rule, keep these core CSF/LFD behaviors in mind:
 * **Individual Thresholds Override the Global Limit:** When `LF_TRIGGER = "1"`, LFD uses the numeric threshold defined inside each rule's `return` statement rather than the global `LF_TRIGGER` count.
 * **Anatomy of the `return` Statement:** LFD expects up to 7 positional parameters:
   ```perl
-  return ( "Log message", \$ip, "rule_tag", "threshold", "ports", "ban_duration", "cloudflare" );
+  return ( "Log message", $ip, "rule_tag", "threshold", "ports", "ban_duration", "cloudflare" );
   ```
   * **`threshold`**: Number of matches required within `LF_INTERVAL` (default `3600` seconds) before triggering a ban.
   * **`ports`**: Comma-separated ports to block (e.g., `"80,443"` or `"25,465,587"`), or `"0"` to block the IP across **all ports**.
@@ -113,7 +113,7 @@ LF_BIND_PERM = "1"
 
 ## 4. Summary of Custom Detectors (`regex.custom.pm`)
 
-All 11 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default—edit the threshold, port list, or ban duration inside each `return` statement to fit your server:
+All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default—edit the threshold, port list, or ban duration inside each `return` statement to fit your server:
 
 | Rule Tag | Target Log Variable | Trigger | Blocked Ports | Purpose |
 | :--- | :--- | :---: | :---: | :--- |
@@ -144,7 +144,7 @@ perl -I/usr/local/csf/lib -c /usr/local/csf/bin/regex.custom.pm && sudo systemct
 For extreme DDoS or aggressive port-scanning events where you want the server to disappear from network scanners without generating `REJECT` / ICMP responses, you can temporarily drop unsolicited incoming packets via `/usr/local/csf/bin/csfpost.sh` (see `csfpost-stealth.sh` in this repository).
 
 * **When to use:** Only during an active volumetric scan or attack.
-* **What it does:** Appends a silent `DROP` rule at the end of `INPUT` (for `NEW` connections not already accepted by CSF's `ALLOW` or open-port rules).
+* **What it does:** Appends a silent `DROP` rule at the end of `LOCALINPUT` (for `NEW` connections not already accepted by CSF's `ALLOW` or open-port rules).
 * **Important:** Remove or comment out the rules and run `csf -ra` once the attack subsides so normal firewall logging (`IPTABLES_LOG`) and LFD port-probe detectors resume working.
 
 ---
