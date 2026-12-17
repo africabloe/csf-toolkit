@@ -50,14 +50,6 @@ Testing in this interconnected production environment validates firewall behavio
 
 The production environment is continuously maintained and updated. Specific software versions are intentionally omitted because testing takes place against an evolving production stack rather than a fixed software snapshot.
 
-## Quick Start
-
-1. Browse into the module folder you need above.
-2. Read the `README.md` inside that folder for step-by-step installation and testing commands.
-3. Always test configuration changes (`csf -t` / regex tests) before reloading CSF (`csf -ra`).
-
-> **Production Stability Note:** Keep automatic CSF updates disabled (`AUTO_UPDATES = "0"` in `/etc/csf/csf.conf`). When using community forks, major monolithic updates can introduce breaking changes or overwrite custom local patches. Always review changelogs and test new releases before upgrading a live server.
-
 ---
 
 ## Repository Structure
@@ -76,7 +68,9 @@ Each module is self-contained. Use only what you need for your server.
 
 1. Browse into the module folder you need above.
 2. Read the `README.md` inside that folder for step-by-step installation and testing commands.
-3. Always test configuration changes before reloading CSF (`csf -ra`).
+3. Always test configuration changes (`csf -t` / regex tests) before reloading CSF (`csf -ra`).
+
+> **Production Stability Note:** Keep automatic CSF updates disabled (`AUTO_UPDATES = "0"` in `/etc/csf/csf.conf`). When using community forks, major monolithic updates can introduce breaking changes or overwrite custom local patches. Always review changelogs and test new releases before upgrading a live server.
 
 ---
 
