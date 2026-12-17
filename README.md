@@ -1,5 +1,10 @@
 # CSF Toolkit
 
+[![Version](https://img.shields.io/badge/Version-v1.0.0-brightgreen)](https://github.com/africabloe/csf-toolkit/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/africabloe/csf-toolkit/blob/main/LICENSE)
+[![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%20%7C%2024.04-E95420?logo=ubuntu&logoColor=white)](#tested-environment)
+[![CSF/LFD](https://img.shields.io/badge/CSF%2FLFD-v15.10-blue)](#tested-environment)
+
 Production-tested **ConfigServer Security & Firewall (CSF)** rules, custom LFD regex detectors, VPN routing fixes, and telemetry tools for **Ubuntu Server**.
 
 Developed and battle-tested over **3+ years** on live production servers.
