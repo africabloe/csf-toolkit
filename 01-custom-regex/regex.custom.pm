@@ -176,6 +176,8 @@ if (
 ) {
     return ("Apache bad bot", $1, "apache_bad_bot", "2", "80,443", "1");
 }
+    
+return 0 if ($globlogs{HTACCESS_LOG}{$lgfile} or $globlogs{CUSTOM1_LOG}{$lgfile} or $globlogs{CUSTOM2_LOG}{$lgfile} or $globlogs{CUSTOM3_LOG}{$lgfile} or $globlogs{CUSTOM4_LOG}{$lgfile} or $globlogs{CUSTOM5_LOG}{$lgfile}); # Stop here if the logs were Apache/Virtualmin error logs (saves CPU)
 
 ###############################################################################
 # 🟩 CSF/LFD Custom Regex: Failed SASL login (SMTP AUTH failures)
