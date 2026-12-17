@@ -11,12 +11,52 @@ Developed and battle-tested over **3+ years** on live production servers.
 
 ## Tested Environment
 
-- **OS:** Ubuntu Server 22.04.5 LTS / 24.04.5 LTS
-- **Control Panel:** [Webmin](https://github.com/webmin/webmin) & [Virtualmin](https://github.com/virtualmin/virtualmin-gpl)
-- **Firewall:** [CSF / LFD (v15.10)](https://github.com/Aetherinox/csf-firewall)
-- **VPN:** [Nyr's WireGuard](https://github.com/Nyr/wireguard-install) & [Nyr's OpenVPN](https://github.com/Nyr/openvpn-install)
+CSF Toolkit is developed and continuously tested on a live, actively maintained production hosting server running a full multi-service stack.
 
-> **Stability Note:** For production servers, it is recommended to disable automatic CSF updates (`AUTO_UPDATES = "0"` in `/etc/csf/csf.conf`) and stick to a verified, stable release rather than blindly upgrading to major rewrites.
+**Operating System:**
+- Ubuntu Server 24.04 LTS Pro (also tested on 22.04 LTS)
+
+**Hosting & Administration:**
+- [Webmin](https://github.com/webmin/webmin) / [Virtualmin](https://github.com/virtualmin/virtualmin-gpl)
+
+**Firewall & Security:**
+- [ConfigServer Security & Firewall (CSF/LFD)](https://github.com/Aetherinox/csf-firewall)
+- ClamAV
+- Lynis
+- OpenSCAP
+
+**Web & Databases:**
+- Apache
+- PHP-FPM
+- MariaDB
+- Redis
+- WordPress
+- OpenCart
+
+**Mail & DNS:**
+- Postfix
+- Dovecot
+- Cyrus SASL
+- SpamAssassin
+- Postgrey
+- Roundcube
+- BIND DNS
+
+**VPN:**
+- [Nyr's WireGuard](https://github.com/Nyr/wireguard-install)
+- [Nyr's OpenVPN](https://github.com/Nyr/openvpn-install)
+
+Testing in this interconnected production environment validates firewall behavior, LFD regex patterns, authentication logs, network traffic, VPN connectivity, and service interactions under real-world operating conditions.
+
+The production environment is continuously maintained and updated. Specific software versions are intentionally omitted because testing takes place against an evolving production stack rather than a fixed software snapshot.
+
+## Quick Start
+
+1. Browse into the module folder you need above.
+2. Read the `README.md` inside that folder for step-by-step installation and testing commands.
+3. Always test configuration changes (`csf -t` / regex tests) before reloading CSF (`csf -ra`).
+
+> **Production Stability Note:** Keep automatic CSF updates disabled (`AUTO_UPDATES = "0"` in `/etc/csf/csf.conf`). When using community forks, major monolithic updates can introduce breaking changes or overwrite custom local patches. Always review changelogs and test new releases before upgrading a live server.
 
 ---
 
