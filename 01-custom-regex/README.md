@@ -125,7 +125,7 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by defaultâ
 | `hidden_ssh_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting your custom SSH port (IPv4 & IPv6) |
 | `admin_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting Webmin/Usermin ports (IPv4 & IPv6) |
 | `port_probe` | `IPTABLES_LOG` | 5 | `0` (All) | Generic blocked TCP SYN probes (ignores public service ports) |
-| `masscan_ipv6_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv6 Masscan/ZMap stateless SYN fingerprint (`URGP=0`) |
+| `masscan_ipv6_detect` | `IPTABLES_LOG` | 3 | `0` (All) | IPv6 Masscan/ZMap stateless SYN fingerprint (`URGP=0`) |
 | `zmap_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 ZMap fingerprint (`LEN=40`, `WINDOW=65535`, `URGP=0`) |
 | `masscan_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 Masscan fingerprint (`LEN=40`, `WINDOW=1024`, `URGP=0`) |
 | `bindcache` | `BIND_LOG` | 2 | `53` | Unauthorized recursive cache queries / open-resolver scans |
