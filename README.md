@@ -21,7 +21,7 @@ Each module is self-contained. Use only what you need for your server.
 
 | Folder | Description | Status |
 | :--- | :--- | :--- |
-| **[`01-custom-regex/`](./01-custom-regex)** | 11 custom LFD Perl regex rules (Apache bots, Postfix SASL/TLS, Dovecot, Masscan/ZMap, BIND DNS) + temporary Stealth Mode shield. | Ready |
+| **[`01-custom-regex/`](./01-custom-regex)** | 13 custom LFD Perl regex rules (SSH/Admin & TCP probes, Masscan/ZMap, Apache bots, Postfix SASL/TLS, Dovecot, BIND DNS) + temporary Stealth Mode shield. | Ready |
 | **[`02-vpn-hardening/`](./02-vpn-hardening)** | Complete WireGuard & OpenVPN firewall rules (IPv4 & IPv6) and `iptables-nft` NAT execution-order fix for Ubuntu 24.04. | Ready |
 | **[`03-telemetry-siem/`](./03-telemetry-siem)** | Automated IPset blocklist counter tracker, AbuseIPDB/IPinfo enrichment pipeline, 90-day attacker archive, and HTML dashboards. | Coming Soon |
 
