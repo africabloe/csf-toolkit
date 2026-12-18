@@ -117,17 +117,17 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default�
 
 | Rule Tag | Target Log Variable | Trigger | Blocked Ports | Purpose |
 | :--- | :--- | :---: | :---: | :--- |
+| `hidden_ssh_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting your closed default SSH port (22) (IPv4 & IPv6) |
+| `admin_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting Webmin/Usermin ports (IPv4 & IPv6) |
+| `masscan_ipv6_detect` | `IPTABLES_LOG` | 3 | `0` (All) | IPv6 Masscan/ZMap stateless SYN fingerprint (`URGP=0`) |
+| `zmap_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 ZMap fingerprint (`LEN=40`, `WINDOW=65535`, `URGP=0`) |
+| `masscan_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 Masscan fingerprint (`LEN=40`, `WINDOW=1024`, `URGP=0`) |
+| `port_probe` | `IPTABLES_LOG` | 5 | `0` (All) | Generic blocked TCP SYN probes (ignores public service ports) |
 | `apache_bad_bot` | `HTACCESS_LOG`, `CUSTOM1_LOG`..`5_LOG` | 2 | `80,443` | WordPress/CMS scanners & PHP-FPM probes (`AH01071`, `AH01630`, etc.) |
 | `mysaslmatch` | `SMTPAUTH_LOG`, `POP3D_LOG`, `IMAPD_LOG` | 3 | `25,465,587,993,995` | Postfix SMTP AUTH / SASL brute-force failures |
 | `postfix_rate_limit` | `POP3D_LOG`, `IMAPD_LOG` | 3 | `25,465,587` | Postfix connection rate-limit abuse (with `%exceptions` whitelist) |
 | `dovecot_auth_bruteforce` | `SMTPAUTH_LOG` | 2 | `993,995,110,143` | Dovecot PAM authentication failures & unknown users |
 | `postfix_tls_abuse` | `SMTPAUTH_LOG`, `POP3D_LOG`, `IMAPD_LOG` | 1 | `25,465,587` | Non-SMTP commands (`HTTP GET`) & invalid TLS SNI probes |
-| `hidden_ssh_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting your custom SSH port (IPv4 & IPv6) |
-| `admin_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting Webmin/Usermin ports (IPv4 & IPv6) |
-| `port_probe` | `IPTABLES_LOG` | 5 | `0` (All) | Generic blocked TCP SYN probes (ignores public service ports) |
-| `masscan_ipv6_detect` | `IPTABLES_LOG` | 3 | `0` (All) | IPv6 Masscan/ZMap stateless SYN fingerprint (`URGP=0`) |
-| `zmap_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 ZMap fingerprint (`LEN=40`, `WINDOW=65535`, `URGP=0`) |
-| `masscan_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 Masscan fingerprint (`LEN=40`, `WINDOW=1024`, `URGP=0`) |
 | `bindcache` | `BIND_LOG` | 2 | `53` | Unauthorized recursive cache queries / open-resolver scans |
 | `bindaxfr` | `BIND_LOG` | 2 | `53` | Unauthorized DNS zone transfer (`AXFR`) attempts |
 
@@ -152,12 +152,14 @@ perl -I/usr/local/csf/lib -c /usr/local/csf/bin/regex.custom.pm && sudo systemct
 
 ## 5. Temporary Stealth Mode (`csfpost.sh`)
 
-For extreme DDoS or aggressive port-scanning events where you want the server to disappear from network scanners without generating `REJECT` / ICMP responses, you can temporarily drop unsolicited incoming packets via `/usr/local/csf/bin/csfpost.sh` (see `csfpost-stealth.sh` in this repository).
+For extreme DDoS or aggressive port-scanning events where you want the server to disappear from network scanners or reduce kernel logging CPU overhead, you can temporarily deploy `/usr/local/csf/bin/csfpost.sh` (see `csfpost-stealth.sh` in this repository). All rules are commented out (`#`) by default for safety.
 
-* **When to use:** Only during an active volumetric scan or attack.
-* **What it does:** Appends a silent `DROP` rule at the end of `LOCALINPUT` (for `NEW` connections not already accepted by CSF's `ALLOW` or open-port rules).
-* **Avoid Lockouts:** Always keep your custom SSH, Webmin, and VPN (OpenVPN/WireGuard) ports in the Stealth Mode `RETURN` whitelist—otherwise you will lock yourself out immediately upon reload.
-* **Important:** Remove or comment out the rules and run `csf -ra` once the attack subsides so normal firewall logging (`IPTABLES_LOG`) and LFD port-probe detectors resume working.
+* **Choose Your Mode (`OPTION 1` vs `OPTION 2`):**
+  * **Option 1 (`-A` Append — Post-CSF Failsafe):** Appends rules at the end of `LOCALINPUT`. CSF still logs blocked probes (`IPTABLES_LOG`) so LFD regex detectors continue working, while unmatched packets are silently dropped.
+  * **Option 2 (`-I` Insert — Pre-CSF Zero-Log Shield):** Inserts rules at the very top of `LOCALINPUT` (before CSF logging/conntrack). Completely silences `kern.log` and minimizes CPU/I/O load during heavy volumetric scans.
+* **Configurable Action (`ACTION`):** Supports `"DROP"` (silent dark host), `"REJECT"` (ICMP/RST response), or `"LOG"` (dry-run testing before enforcing).
+* **Avoid Lockouts:** Before uncommenting and running `csf -ra`, always update the whitelisted `--dports` (`2222`, `10000`, `20000`, `1194`, `51820`, `10023`, etc.) to match your real custom SSH, Webmin/Usermin, and VPN ports.
+* **Restore Normal Operation:** Once the attack subsides, comment out the rules again and run `csf -ra` so normal CSF logging and LFD port-probe detectors resume full operation.
 
 ---
 
