@@ -120,6 +120,7 @@ csf -ra && /usr/local/bin/wg-nat.sh
 * **Do NOT** disable `/usr/local/csf/bin/csfpre.sh`.
 * **Do NOT** move or rename `/usr/local/bin/wg-nat.sh`.
 * Whenever you manually run `csf -r` or `csf -ra` in the terminal, append `&& /usr/local/bin/wg-nat.sh` (or run `systemctl restart wg-nat.service`).
+  * **Automate for Webmin UI / CLI Reloads:** To ensure NAT rules are re-applied automatically after *every* CSF reload (including restarts triggered from the Webmin UI), add `/usr/local/bin/wg-nat.sh` inside `/usr/local/csf/bin/csfpost.sh`. Unlike `csf -d` commands, standard `iptables` / `ip6tables` rules in `csfpost.sh` execute safely without deadlocking `/var/run/csf.lock`.
 > **Pro-Tip (Secondary / Dedicated IP):** If your server has a secondary (additional) public IPv4 address and you bind your entire VPN configuration end-to-end (`csfpre.sh`, `wg-nat.sh`, and VPN server config) to that secondary IP instead of the primary server IP, `wg-nat.service` keeps the VPN NAT persistent across CSF reloads — so you don't need to append `&& /usr/local/bin/wg-nat.sh` every time you run `csf -ra`.
 
 ---
