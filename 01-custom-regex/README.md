@@ -133,10 +133,14 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default�
 
 ### Important Configuration Notes (Ports, Rule Order & Strictness)
 
-* **Placeholder Ports:** All custom ports in the examples (such as `<CUSTOM_SSH_PORT>`, `<CUSTOM_WEBMIN_PORT>`, or `<CUSTOM_OPENVPN_PORT>`) are placeholders. Update the variables at the top of the relevant rules (`hidden_ssh_probe`, `admin_probe`, and the `%ignore` list inside `port_probe`) with your actual ports.
+* **Default Ports in Rules:** The scripts use standard default ports (`22`, `2222`, `10000`, `20000`, `1194`). Update the port variables at the top of the relevant rules (`hidden_ssh_probe`, `admin_probe`, and the `%ignore` list inside `port_probe`) to match your server's actual configuration.
 * **Closed vs. Open Ports (`IPTABLES_LOG`):** Netfilter rules only inspect packets that CSF has **blocked and logged**.
   * For `hidden_ssh_probe`, monitor the standard closed port (`22`) so any bot probing it gets banned immediately—while keeping your real `<CUSTOM_SSH_PORT>` in the `%ignore` list of `port_probe` so you never lock yourself out.
-  * Similarly, `admin_probe` only triggers if your Webmin/Usermin ports are closed to the public (e.g., restricted via `csf.allow` IP whitelisting).
+      * Similarly, `admin_probe` only triggers if your Webmin/Usermin ports are closed to the public (e.g., restricted via `csf.allow` IP whitelisting).
+  * **Pro-Tip (Discover Your Top Probed Closed Ports):** Run this one-liner against `/var/log/kern.log` to list the top 25 blocked TCP ports on your server and add high-traffic closed ports (e.g., `23`, `3389`, `8080`, `2083`) to your trap rules:
+    ```bash
+    sudo perl -ne '$c{$1}++ if /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*DPT=(\d+).*SYN/; END { for (sort { $c{$b} <=> $c{$a} } keys %c) { printf "%6d  DPT=%s\n", $c{$_}, $_; last if ++$i == 25 } }' /var/log/kern.log
+    ```
 * **Rule Order Matters (Top-to-Bottom Execution):** LFD evaluates `regex.custom.pm` sequentially and stops at the first match (`return`). Always keep specific, single-hit fingerprint detectors (`masscan_detect`, `zmap_detect`, `masscan_ipv6_detect`) **above** the generic `port_probe` rule—otherwise `port_probe` will catch the packet first and wait for 5 hits instead of banning immediately.
 - **Early-Exit Optimization (`return 0`):** To save CPU cycles during heavy traffic or scans, `regex.custom.pm` includes early `return 0;` checkpoints after each log group (Netfilter `IPTABLES_LOG`, Apache `HTACCESS_LOG`/`CUSTOMx_LOG`, and Mail/Auth logs). If you write your own custom rules, place them **above** the corresponding `return 0;` line for that log source—otherwise LFD will exit early and never evaluate them.
 * **Strict Defaults (Adjust for General Use):** The default thresholds in this toolkit are tuned for **zero-tolerance** environments (e.g., banning IPv6 probes after 1–3 hits or Apache PHP-FPM errors after 2 hits). On high-traffic public sites or shared servers, consider raising these thresholds (e.g., `3`–`5`) or tightening the IPv6 signature (`LEN=60` and `WINDOW=1024|65535`) to prevent false positives.
