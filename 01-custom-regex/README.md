@@ -135,9 +135,9 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default�
 
 * **Default Ports in Rules:** The scripts use standard default ports (`22`, `2222`, `10000`, `20000`, `1194`). Update the port variables at the top of the relevant rules (`hidden_ssh_probe`, `admin_probe`, and the `%ignore` list inside `port_probe`) to match your server's actual configuration.
 * **Closed vs. Open Ports (`IPTABLES_LOG`):** Netfilter rules only inspect packets that CSF has **blocked and logged**.
-  * For `hidden_ssh_probe`, monitor the standard closed port (`22`) so any bot probing it gets banned immediately—while keeping your real `<CUSTOM_SSH_PORT>` in the `%ignore` list of `port_probe` so you never lock yourself out.
+  * For `hidden_ssh_probe`, monitor the standard closed port (`22`) so any bot probing it gets banned immediately—while keeping your real custom SSH port (default 2222) in the `%ignore` list of `port_probe` so you never lock yourself out.
+  * Similarly, `admin_probe` only triggers if your Webmin/Usermin ports are closed to the public (e.g., restricted via `csf.allow` IP whitelisting).
   * **Why Use Custom Port Rules Instead of CSF's `PS_LIMIT`:** Unlike CSF's generic `PS_LIMIT` (which counts all blocked packets indiscriminately and requires a high threshold to avoid false positives), `hidden_ssh_probe` and `admin_probe` ban scanners targeting closed trap ports on the **1st hit**, while `port_probe` safely ignores standard service ports.
-      * Similarly, `admin_probe` only triggers if your Webmin/Usermin ports are closed to the public (e.g., restricted via `csf.allow` IP whitelisting).
   * **Pro-Tip (Discover Your Top Probed Closed Ports):** Run this one-liner against `/var/log/kern.log` to list the top 25 blocked TCP ports on your server and add high-traffic closed ports (e.g., `23`, `3389`, `8080`, `2083`) to your trap rules:
     ```bash
     sudo perl -ne '$c{$1}++ if /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*DPT=(\d+).*SYN/; END { for (sort { $c{$b} <=> $c{$a} } keys %c) { printf "%6d  DPT=%s\n", $c{$_}, $_; last if ++$i == 25 } }' /var/log/kern.log
