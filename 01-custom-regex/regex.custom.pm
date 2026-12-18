@@ -24,7 +24,7 @@ sub custom_line {
 ###############################################################################
 # 🟩 Hidden SSH probing (monitors closed default port 22)
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=22.*SYN/' /var/log/kern.log
+# sudo perl -ne 'print "$1\t$_" if /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=22\b.*SYN/' /var/log/kern.log
 ###############################################################################
 
 my $closed_ssh_port = 22; # Change if monitoring a different closed/restricted SSH port
@@ -32,7 +32,7 @@ my $closed_ssh_port = 22; # Change if monitoring a different closed/restricted S
 if (
     $globlogs{IPTABLES_LOG}{$lgfile}
     and
-    $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=$closed_ssh_port.*SYN/
+    $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=$closed_ssh_port\b.*SYN/
 ) {
     my $ip = $1;
     return ( "Hidden SSH probing detected", $ip, "hidden_ssh_probe", "1", "0", "1" );
@@ -41,7 +41,7 @@ if (
 ###############################################################################
 # 🟩 Webmin / Usermin probing (monitors closed/restricted admin panel ports)
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=(10000|20000).*SYN/' /var/log/kern.log
+# sudo perl -ne 'print "$1\t$_" if /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=(10000|20000)\b.*SYN/' /var/log/kern.log
 ###############################################################################
 
 my $webmin_port  = 10000; # Default Webmin port (change to your custom/restricted port)
@@ -50,7 +50,7 @@ my $usermin_port = 20000; # Default Usermin port (change to your custom/restrict
 if (
     $globlogs{IPTABLES_LOG}{$lgfile}
     and
-    $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=($webmin_port|$usermin_port).*SYN/
+    $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=($webmin_port|$usermin_port)\b.*SYN/
 ) {
     my $ip = $1;
     return ( "Admin panel probing detected", $ip, "admin_probe", "1", "0", "1" );
