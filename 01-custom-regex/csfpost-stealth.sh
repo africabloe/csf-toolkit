@@ -3,7 +3,7 @@
 # Temporary Stealth Mode Shield (/usr/local/csf/bin/csfpost.sh)
 # All rules are commented out (#) by default for safety.
 # Uncomment the option you want during an active attack, then run: csf -ra
-# IMPORTANT: Replace 2222, 10000, 20000, 1194, 51820 with your real ports!
+# IMPORTANT: Replace 2222, 10000, 20000, 1194, 51820, 10023 with your real ports!
 # =======================================================================
 
 # Target action for unmatched packets:
