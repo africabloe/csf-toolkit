@@ -24,24 +24,24 @@ sub custom_line {
 ###############################################################################
 # 🟩 Hidden SSH probing (monitors closed default port 22)
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=22\b.*SYN/' /var/log/kern.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"Blocked*")!=-1 && index($_," SYN ")!=-1 && /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=22\b/' /var/log/kern.log
 ###############################################################################
 
 my $closed_ssh_port = 22; # Change if monitoring a different closed/restricted SSH port
 
 if (
     $globlogs{IPTABLES_LOG}{$lgfile}
-    and
-    $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=$closed_ssh_port\b.*SYN/
+    and index($line, 'Blocked*') != -1
+    and index($line, ' SYN ') != -1
+    and $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=$closed_ssh_port\b/
 ) {
-    my $ip = $1;
-    return ( "Hidden SSH probing detected", $ip, "hidden_ssh_probe", "1", "0", "1" );
+    return ( "Hidden SSH probing detected", $1, "hidden_ssh_probe", "1", "0", "1" );
 }
 
 ###############################################################################
 # 🟩 Webmin / Usermin probing (monitors closed/restricted admin panel ports)
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=(10000|20000)\b.*SYN/' /var/log/kern.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"Blocked*")!=-1 && index($_," SYN ")!=-1 && /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=(?:10000|20000)\b/' /var/log/kern.log
 ###############################################################################
 
 my $webmin_port  = 10000; # Default Webmin port (change to your custom/restricted port)
@@ -49,23 +49,26 @@ my $usermin_port = 20000; # Default Usermin port (change to your custom/restrict
 
 if (
     $globlogs{IPTABLES_LOG}{$lgfile}
-    and
-    $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=($webmin_port|$usermin_port)\b.*SYN/
+    and index($line, 'Blocked*') != -1
+    and index($line, ' SYN ') != -1
+    and $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=(?:$webmin_port|$usermin_port)\b/
 ) {
-    my $ip = $1;
-    return ( "Admin panel probing detected", $ip, "admin_probe", "1", "0", "1" );
+    return ( "Admin panel probing detected", $1, "admin_probe", "1", "0", "1" );
 }
 
 ###############################################################################
 # 🟩 MASSCAN/ZMAP IPv6 detector
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /Firewall:\s+\*TCP6IN Blocked\*.*SRC=([0-9a-fA-F:]+).*RES=0x00.*SYN.*URGP=0/i' /var/log/kern.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"TCP6IN Blocked*")!=-1 && index($_,"LEN=60 ")!=-1 && index($_,"RES=0x00 SYN URGP=0")!=-1 && /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+).*?WINDOW=(?:1024|65535)\b/' /var/log/kern.log
 ###############################################################################
 
 if (
     $globlogs{IPTABLES_LOG}{$lgfile}
-    and $line =~ /Firewall:\s+\*TCP6IN Blocked\*.*SRC=([0-9a-fA-F:]+).*RES=0x00.*SYN.*URGP=0/i
-#   and $line =~ /Firewall:\s+\*TCP6IN Blocked\*.*SRC=([0-9a-fA-F:]+).*LEN=60 .*WINDOW=(?:1024|65535).*RES=0x00.*SYN.*URGP=0/i  # Stricter fingerprint (less prone to false positives)
+    and index($line, 'TCP6IN Blocked*') != -1
+    and index($line, 'LEN=60 ') != -1
+    and index($line, 'RES=0x00 SYN URGP=0') != -1
+    and $line =~ /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+).*?WINDOW=(?:1024|65535)\b/
+#   and $line =~ /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+)/ # Looser fingerprint (matches all IPv6 blocked SYN packets)
 ) {
     return ( "IPv6 masscan-style scan detected", $1, "masscan_ipv6_detect", "3", "0", "1" );
 }
@@ -73,12 +76,16 @@ if (
 ###############################################################################
 # 🟩 ZMAP IPv4 detector
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /SRC=([0-9]{1,3}(?:\.[0-9]{1,3}){3}).*LEN=40 .*WINDOW=65535.*RES=0x00.*SYN.*URGP=0/i' /var/log/kern.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"Blocked*")!=-1 && index($_,"LEN=40 ")!=-1 && index($_,"WINDOW=65535 ")!=-1 && index($_,"RES=0x00 SYN URGP=0")!=-1 && /SRC=([0-9]{1,3}(?:\.[0-9]{1,3}){3})\b/' /var/log/kern.log
 ###############################################################################
 
 if (
     $globlogs{IPTABLES_LOG}{$lgfile}
-    and $line =~ /SRC=([0-9]{1,3}(?:\.[0-9]{1,3}){3}).*LEN=40 .*WINDOW=65535.*RES=0x00.*SYN.*URGP=0/i
+    and index($line, 'Blocked*') != -1
+    and index($line, 'LEN=40 ') != -1
+    and index($line, 'WINDOW=65535 ') != -1
+    and index($line, 'RES=0x00 SYN URGP=0') != -1
+    and $line =~ /SRC=([0-9]{1,3}(?:\.[0-9]{1,3}){3})\b/
 ) {
     return ( "ZMAP scan detected", $1, "zmap_detect", "1", "0", "1" );
 }
@@ -86,12 +93,16 @@ if (
 ###############################################################################
 # 🟩 MASSCAN IPv4 detector
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /SRC=([0-9]{1,3}(?:\.[0-9]{1,3}){3}).*LEN=40 .*WINDOW=1024.*RES=0x00.*SYN.*URGP=0/i' /var/log/kern.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"Blocked*")!=-1 && index($_,"LEN=40 ")!=-1 && index($_,"WINDOW=1024 ")!=-1 && index($_,"RES=0x00 SYN URGP=0")!=-1 && /SRC=([0-9]{1,3}(?:\.[0-9]{1,3}){3})\b/' /var/log/kern.log
 ###############################################################################
 
 if (
     $globlogs{IPTABLES_LOG}{$lgfile}
-    and $line =~ /SRC=([0-9]{1,3}(?:\.[0-9]{1,3}){3}).*LEN=40 .*WINDOW=1024.*RES=0x00.*SYN.*URGP=0/i
+    and index($line, 'Blocked*') != -1
+    and index($line, 'LEN=40 ') != -1
+    and index($line, 'WINDOW=1024 ') != -1
+    and index($line, 'RES=0x00 SYN URGP=0') != -1
+    and $line =~ /SRC=([0-9]{1,3}(?:\.[0-9]{1,3}){3})\b/
 ) {
     return ( "MASSCAN scan detected", $1, "masscan_detect", "1", "0", "1" );
 }
@@ -99,22 +110,13 @@ if (
 ###############################################################################
 # 🟩 Generic blocked TCP probes
 # ✔ One-liner for debugging:
-# sudo perl -ne 'my %ig = map { $_ => 1 } (53,80,443,25,465,587,993,995,1194,2222,22,10000,20000); if (/Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=(\d+).*SYN/ && !$ig{$2}) { print "$1 (DPT=$2)\t$_"; }' /var/log/kern.log
+# sudo perl -ne 'BEGIN{%ig=map{$_=>1}(53,80,443,25,465,587,993,995,1194,2222,22,10000,20000)} print "$1 (DPT=$2)\t$_" if index($_,"Blocked*")!=-1 && index($_," SYN ")!=-1 && /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=(\d+)\b/ && !$ig{$2}' /var/log/kern.log
 ###############################################################################
 
-my $custom_ssh_port = 2222; # Change to your real custom SSH port so you don't lock yourself out
-
-if (
-    $globlogs{IPTABLES_LOG}{$lgfile}
-    and
-    $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*SRC=([0-9a-fA-F\:\.]+).*DPT=(\d+).*SYN/
-) {
-
-    my $ip   = $1;
-    my $port = $2;
+{
+    my $custom_ssh_port = 2222; # Change to your real custom SSH port so you don't lock yourself out
 
     my %ignore = map { $_ => 1 } (
-
         # DNS / Web (add 853 if DoT is open)
         53, 80, 443,
 
@@ -128,16 +130,25 @@ if (
         $custom_ssh_port
     );
 
-    return 0 if $ignore{$port};
+    if (
+        $globlogs{IPTABLES_LOG}{$lgfile}
+        and index($line, 'Blocked*') != -1
+        and index($line, ' SYN ') != -1
+        and $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=(\d+)\b/
+    ) {
+        my ($ip, $port) = ($1, $2);
 
-    # Skip ports already handled by dedicated single-hit rules above
-    return 0 if (
-        $port == $closed_ssh_port
-        || $port == $webmin_port
-        || $port == $usermin_port
-    );
+        return 0 if $ignore{$port};
 
-    return ( "Repeated blocked TCP port probes detected", $ip, "port_probe", "5", "0", "1" );
+        # Skip ports already handled by dedicated single-hit rules above
+        return 0 if (
+            $port == $closed_ssh_port
+            || $port == $webmin_port
+            || $port == $usermin_port
+        );
+
+        return ( "Repeated blocked TCP port probes detected", $ip, "port_probe", "5", "0", "1" );
+    }
 }
 
 return 0 if $globlogs{IPTABLES_LOG}{$lgfile}; # Stop here if the log was kern.log (saves CPU)
@@ -146,44 +157,43 @@ return 0 if $globlogs{IPTABLES_LOG}{$lgfile}; # Stop here if the log was kern.lo
 # 🟩 CSF/LFD Custom Regex: Block Apache bad bots (WordPress scanners & FPM probes)
 ###############################################################################
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /\[[^\]]+\]\s+\[[^\]]+\]\s+\[pid \d+[^\]]*\]\s+\[(?:client|remote) ([^\]]+):\d+\]/' /var/log/apache2/error.log
-# (or for virtualhosts)
-# sudo perl -ne 'print "$1\t$_" if /\[[^\]]+\]\s+\[[^\]]+\]\s+\[pid \d+[^\]]*\]\s+\[(?:client|remote) ([^\]]+):\d+\]/' /var/log/virtualmin/*_error_log
+# sudo perl -ne 'print "$1\t$_" if (index($_,"AH01071: Got error \x27Primary script unknown\x27")!=-1 || index($_,"AH01797: client denied")!=-1 || index($_,"AH01630: client denied")!=-1 || index($_,"AH10244: invalid URI path")!=-1 || index($_,"AH01276: Cannot serve directory")!=-1 || (index($_,"AH02032: Hostname ")!=-1 && index($_,"no compatible SSL setup")!=-1)) && /\[[^\]]+\]\s+\[[^\]]+\]\s+\[pid \d+[^\]]*\]\s+\[(?:client|remote) ([^\]]+):\d+\]/' /var/log/apache2/error.log /var/log/virtualmin/*_error_log
 #
 ###############################################################################
 
 if (
-    (
-        $globlogs{HTACCESS_LOG}{$lgfile} or
-        $globlogs{CUSTOM1_LOG}{$lgfile} or
-        $globlogs{CUSTOM2_LOG}{$lgfile} or
-        $globlogs{CUSTOM3_LOG}{$lgfile} or
-        $globlogs{CUSTOM4_LOG}{$lgfile} or
-        $globlogs{CUSTOM5_LOG}{$lgfile}
-    )
-    and (
-        $line =~ /AH01071: Got error 'Primary script unknown'/i		# PHP-FPM unknown script
-#		$line =~ /AH01071: Got error/i # Commented out to avoid blocking legitimate WordPress/OpenCart users
-        or $line =~ /AH01797: client denied/i		# access_compat deny
-        or $line =~ /AH01630: client denied/i 		# authz_core deny
-        or $line =~ /AH10244: invalid URI path/i	# cgi-bin probe
-        or $line =~ /AH01276: Cannot serve directory/i 	# directory listing forbidden
-        or $line =~ /AH02032: Hostname .* no compatible SSL setup/i		# SSL/SNI mismatch
-#		or $line =~ /AH02042: rejecting client initiated renegotiation/i # TLS renegotiation probe (harmless, may block legitimate scanners like ssllabs.com / qualys.com)
-    )
-    and ($line =~ /\[[^\]]+\]\s+\[[^\]]+\]\s+\[pid \d+[^\]]*\]\s+\[(?:client|remote) ([^\]]+):\d+\]/)
-#   and ($line =~ /\[(?:client|remote) (.+?):([0-9]{1,5})\]/) # Alternative regex with separate port capture (optional)
+    $globlogs{HTACCESS_LOG}{$lgfile}
+    or $globlogs{CUSTOM1_LOG}{$lgfile}
+    or $globlogs{CUSTOM2_LOG}{$lgfile}
+    or $globlogs{CUSTOM3_LOG}{$lgfile}
+    or $globlogs{CUSTOM4_LOG}{$lgfile}
+    or $globlogs{CUSTOM5_LOG}{$lgfile}
 ) {
-    return ("Apache bad bot", $1, "apache_bad_bot", "2", "80,443", "1");
+    if (
+        (
+            index($line, "AH01071: Got error 'Primary script unknown'") != -1      # PHP-FPM unknown script
+#           or index($line, 'AH01071: Got error') != -1                            # Commented out to avoid blocking legitimate WordPress/OpenCart users
+            or index($line, 'AH01797: client denied') != -1                        # access_compat deny
+            or index($line, 'AH01630: client denied') != -1                        # authz_core deny
+            or index($line, 'AH10244: invalid URI path') != -1                     # cgi-bin probe
+            or index($line, 'AH01276: Cannot serve directory') != -1               # directory listing forbidden
+            or (index($line, 'AH02032: Hostname ') != -1 and index($line, 'no compatible SSL setup') != -1) # SSL/SNI mismatch
+#           or index($line, 'AH02042: rejecting client initiated renegotiation') != -1 # TLS renegotiation probe (harmless, may block legitimate scanners like ssllabs.com / qualys.com)
+        )
+        and $line =~ /\[[^\]]+\]\s+\[[^\]]+\]\s+\[pid \d+[^\]]*\]\s+\[(?:client|remote) ([^\]]+):\d+\]/
+#       and $line =~ /\[(?:client|remote) (.+?):([0-9]{1,5})\]/ # Alternative regex with separate port capture (optional)
+    ) {
+        return ("Apache bad bot", $1, "apache_bad_bot", "2", "80,443", "1");
+    }
+
+    return 0; # Stop here if the logs were Apache/Virtualmin error logs (saves CPU)
 }
-    
-return 0 if ($globlogs{HTACCESS_LOG}{$lgfile} or $globlogs{CUSTOM1_LOG}{$lgfile} or $globlogs{CUSTOM2_LOG}{$lgfile} or $globlogs{CUSTOM3_LOG}{$lgfile} or $globlogs{CUSTOM4_LOG}{$lgfile} or $globlogs{CUSTOM5_LOG}{$lgfile}); # Stop here if the logs were Apache/Virtualmin error logs (saves CPU)
 
 ###############################################################################
 # 🟩 CSF/LFD Custom Regex: Failed SASL login (SMTP AUTH failures)
 ###############################################################################
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /postfix\/(?:smtp|smtps|submission)\/smtpd\[\d+\]:.*?\[([^\]\s]+)\].*SASL.*authentication failed/i' /var/log/mail.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"authentication failed")!=-1 && index($_,"SASL")!=-1 && /postfix\/(?:smtp|smtps|submission)\/smtpd\[\d+\]:.*?\[([^\]\s]+)\].*?SASL.*?authentication failed/i' /var/log/mail.log
 #
 ###############################################################################
 
@@ -193,7 +203,9 @@ if (
         $globlogs{POP3D_LOG}{$lgfile} or      # /var/log/mail.log
         $globlogs{IMAPD_LOG}{$lgfile}         # /var/log/mail.log
     )
-    and ($line =~ /postfix\/(?:smtp|smtps|submission)\/smtpd\[\d+\]:.*?\[([^\]\s]+)\].*SASL.*authentication failed/i)
+    and index($line, 'authentication failed') != -1
+    and index($line, 'SASL') != -1
+    and $line =~ /postfix\/(?:smtp|smtps|submission)\/smtpd\[\d+\]:.*?\[([^\]\s]+)\].*?SASL.*?authentication failed/i
 ) {
     return ("Failed SASL login from", $1, "mysaslmatch", "3", "25,465,587,993,995", "1");
 }
@@ -202,53 +214,54 @@ if (
 # 🟩 Postfix rate-limit detector
 ###############################################################################
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /Connection rate limit exceeded/i && /from .*?\[([\d.:a-fA-F]+)\]/' /var/log/mail.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"Connection rate limit exceeded")!=-1 && /from .*?\[([\d.:a-fA-F]+)\]/' /var/log/mail.log
 #
 ###############################################################################
 
-my %exceptions = (
-#    '11.11.11.11'          => 1, # Exception list (IPv4)
-#    'aaaa:bbbb:aaaa:bbbb'  => 1, # Exception list (IPv6)
-);
+{
+    my %exceptions = (
+    #   '11.11.11.11'         => 1, # Exception list (IPv4)
+    #   'aaaa:bbbb:aaaa:bbbb' => 1, # Exception list (IPv6)
+    );
 
-if (
-    (
-        $globlogs{POP3D_LOG}{$lgfile} or
-        $globlogs{IMAPD_LOG}{$lgfile}
-    )
-    and $line =~ /Connection rate limit exceeded/i
-    and $line =~ /from .*?\[([\d.:a-fA-F]+)\]/   # IPv4 or IPv6
-) {
-    my $ip = $1;
+    if (
+        (
+            $globlogs{POP3D_LOG}{$lgfile} or
+            $globlogs{IMAPD_LOG}{$lgfile}
+        )
+        and index($line, 'Connection rate limit exceeded') != -1
+        and $line =~ /from .*?\[([\d.:a-fA-F]+)\]/ # IPv4 or IPv6
+    ) {
+        my $ip = $1;
 
-    # Bypass if IP is in the exception list
-    if (exists $exceptions{$ip}) {
-        return 0;  # Ignore rate-limit for this IP
+        # Bypass if IP is in the exception list
+        return 0 if exists $exceptions{$ip};
+
+        return ("Postfix rate-limit abuse", $ip, "postfix_rate_limit", "3", "25,465,587", "1");
     }
-
-    return ("Postfix rate-limit abuse", $ip, "postfix_rate_limit", "3", "25,465,587", "1");
 }
 
 ###############################################################################
 # 🟩 Dovecot AUTH brute-force detector (pam_unix)
 ###############################################################################
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$2\t$_" if /pam_unix\(dovecot:auth\): (authentication failure|check pass; user unknown).*rhost=([0-9a-fA-F\:\.]+)/i' /var/log/auth.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"pam_unix(dovecot:auth):")!=-1 && /pam_unix\(dovecot:auth\): (?:authentication failure|check pass; user unknown).*?rhost=([0-9a-fA-F:\.]+)/' /var/log/auth.log
 #
 ###############################################################################
 
 if (
     $globlogs{SMTPAUTH_LOG}{$lgfile}
-    and $line =~ /pam_unix\(dovecot:auth\): (authentication failure|check pass; user unknown).*rhost=([0-9a-fA-F\:\.]+)/i
+    and index($line, 'pam_unix(dovecot:auth):') != -1
+    and $line =~ /pam_unix\(dovecot:auth\): (?:authentication failure|check pass; user unknown).*?rhost=([0-9a-fA-F:\.]+)/
 ) {
-    return ("Dovecot AUTH brute-force", $2, "dovecot_auth_bruteforce", "2", "993,995,110,143", "1");
+    return ("Dovecot AUTH brute-force", $1, "dovecot_auth_bruteforce", "2", "993,995,110,143", "1");
 }
 
 ###############################################################################
 # 🟩 Postfix SMTPS abuse (HTTP GET, invalid TLS SNI)
 ###############################################################################
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /non-SMTP command from .*?\[([^\]\s]+)\]/i or /TLS SNI from .*?\[([^\]\s]+)\].*invalid/i' /var/log/mail.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"postfix/")!=-1 && (index($_,"non-SMTP command from ")!=-1 || index($_,"TLS SNI from ")!=-1) && (/non-SMTP command from .*?\[([^\]\s]+)\]/i || /TLS SNI from .*?\[([^\]\s]+)\].*?invalid/i)' /var/log/mail.log
 #
 ###############################################################################
 
@@ -258,9 +271,11 @@ if (
         $globlogs{POP3D_LOG}{$lgfile} or
         $globlogs{IMAPD_LOG}{$lgfile}
     )
+    and index($line, 'postfix/') != -1
+    and (index($line, 'non-SMTP command from ') != -1 or index($line, 'TLS SNI from ') != -1)
     and (
         $line =~ /non-SMTP command from .*?\[([^\]\s]+)\]/i
-        or $line =~ /TLS SNI from .*?\[([^\]\s]+)\].*invalid/i
+        or $line =~ /TLS SNI from .*?\[([^\]\s]+)\].*?invalid/i
     )
 ) {
     return ("Postfix TLS/SMTP abuse", $1, "postfix_tls_abuse", "1", "25,465,587", "1");
@@ -273,10 +288,16 @@ return 0 if ($globlogs{SMTPAUTH_LOG}{$lgfile} or $globlogs{POP3D_LOG}{$lgfile} o
 # ✔ Check syntax:
 # perl -I/usr/local/csf/lib -c /usr/local/csf/bin/regex.custom.pm
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /client @\S+ (\S+)#\d+.*query \(cache\) \x27(?!.*telemetry\.sury\.org).*\x27 denied/' /var/log/named/bind.log
+# sudo perl -ne 'print "$1\t$_" if index($_," denied")!=-1 && index($_,"query (cache) ")!=-1 && index($_,"telemetry.sury.org")==-1 && /client @\S+ (\S+)#\d+/' /var/log/named/bind.log
 ###############################################################################
 
-if (($lgfile eq $config{BIND_LOG}) and ($line =~ /client @\S+ (\S+)#\d+.*query \(cache\) '(?!.*telemetry\.sury\.org).*' denied/)) {
+if (
+    $lgfile eq $config{BIND_LOG}
+    and index($line, ' denied') != -1
+    and index($line, 'query (cache) ') != -1
+    and index($line, 'telemetry.sury.org') == -1
+    and $line =~ /client @\S+ (\S+)#\d+/
+) {
     return ("BIND Cache Query denied for", $1, "bindcache", "2", "53", "1");
 }
 
@@ -286,13 +307,18 @@ if (($lgfile eq $config{BIND_LOG}) and ($line =~ /client @\S+ (\S+)#\d+.*query \
 # ✔ Check syntax:
 # perl -I/usr/local/csf/lib -c /usr/local/csf/bin/regex.custom.pm
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if /client @\S+ (\S+)#\d+.*zone transfer \x27.*\/AXFR\/IN\x27 denied/' /var/log/named/bind.log
+# sudo perl -ne 'print "$1\t$_" if index($_," denied")!=-1 && index($_,"zone transfer ")!=-1 && index($_,"/AXFR/IN\x27 denied")!=-1 && /client @\S+ (\S+)#\d+/' /var/log/named/bind.log
 ###############################################################################
 
-if (($lgfile eq $config{BIND_LOG}) and ($line =~ /client @\S+ (\S+)#\d+.*zone transfer '.*\/AXFR\/IN' denied/)) {
+if (
+    $lgfile eq $config{BIND_LOG}
+    and index($line, ' denied') != -1
+    and index($line, 'zone transfer ') != -1
+    and index($line, "/AXFR/IN' denied") != -1
+    and $line =~ /client @\S+ (\S+)#\d+/
+) {
     return ("BIND AXFR zone transfer denied for", $1, "bindaxfr", "2", "53", "1");
 }
-
 
 ###############################################################################
 
