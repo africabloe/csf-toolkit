@@ -40,7 +40,7 @@ sub custom_line {
 {
     # Built once at lfd startup (O(1) memory lookup)
     my %ignore_ports = map { $_ => 1 } (
-        25, 53, 80, 443, 465, 587, 993, 995, # DNS / Web / Mail
+        25, 53, 80, 443, 465, 587, 853, 993, 995, # DNS / Web / Mail
         1194,                                # OpenVPN (update if customized)
         2222,                                # Custom SSH port (update to your real SSH port)
         10000, 20000                         # Remove 10000/20000 from here ONLY if Webmin/Usermin ports are closed/IP-restricted
@@ -82,9 +82,12 @@ sub custom_line {
                     if index($line, 'WINDOW=1024 ') != -1;
             }
 
-            if ($proto eq 'TCP6IN' && index($line, 'LEN=60 ') != -1 && index($line, 'RES=0x00 SYN URGP=0') != -1) {
-                return ( "IPv6 masscan-style scan detected", $ip, "masscan_ipv6_detect", "3", "0", "1" )
-                    if index($line, 'WINDOW=1024 ') != -1 || index($line, 'WINDOW=65535 ') != -1;
+
+            if ($proto eq 'TCP6IN' && index($line, 'FLOWLBL=0 ') != -1 && index($line, 'RES=0x00 SYN URGP=0') != -1) {
+                return ( "IPv6 masscan-style scan detected", $ip, "masscan_ipv6_detect", "1", "0", "1" )
+                    if (index($line, 'LEN=64 ') != -1 && index($line, 'WINDOW=8192 ') != -1)
+                    || (index($line, 'LEN=80 ') != -1 && index($line, 'WINDOW=65535 ') != -1)
+                    || (index($line, 'LEN=60 ') != -1 && (index($line, 'WINDOW=1024 ') != -1 || index($line, 'WINDOW=65535 ') != -1));
             }
 
             # STEP 4: Generic blocked TCP probes (all remaining closed ports)
