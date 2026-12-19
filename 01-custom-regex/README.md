@@ -13,7 +13,8 @@ Production-tested **LFD Perl regex detectors** and a **temporary Stealth Mode sh
 
 | Repository File | Target Path on Server | Purpose |
 | :--- | :--- | :--- |
-| **`regex.custom.pm`** | `/usr/local/csf/bin/regex.custom.pm` | 13 custom LFD Perl regex detectors (Web, Mail, DNS, Port Probes, Scanners) |
+| **`regex.custom.pm`** | `/usr/local/csf/bin/regex.custom.pm` | **Modular Edition:** 13 self-contained LFD Perl detectors (ideal for cherry-picking individual rules) |
+| **`regex.custom.optimized.pm`** | `/usr/local/csf/bin/regex.custom.pm` | **Single-Pass Edition:** Consolidated high-throughput engine with `O(1)` port hashes & single-regex log parsing |
 | **`csfpost-stealth.sh`** | `/usr/local/csf/bin/csfpost.sh` | Temporary silent `DROP` shield for active DDoS / heavy scan mitigation |
 
 ---
@@ -144,6 +145,9 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default�
     ```
 * **Rule Order Matters (Top-to-Bottom Execution):** LFD evaluates `regex.custom.pm` sequentially and stops at the first match (`return`). Always keep specific, single-hit fingerprint detectors (`masscan_detect`, `zmap_detect`, `masscan_ipv6_detect`) **above** the generic `port_probe` rule—otherwise `port_probe` will catch the packet first and wait for 5 hits instead of banning immediately.
 - **Early-Exit Optimization (`return 0`):** To save CPU cycles during heavy traffic or scans, `regex.custom.pm` includes early `return 0;` checkpoints after each log group (Netfilter `IPTABLES_LOG`, Apache `HTACCESS_LOG`/`CUSTOMx_LOG`, and Mail/Auth logs). If you write your own custom rules, place them **above** the corresponding `return 0;` line for that log source—otherwise LFD will exit early and never evaluate them.
+- **Choosing Between `regex.custom.pm` and `regex.custom.optimized.pm`:** Both files share identical rule tags, thresholds, and C-level `index()` pre-filtering (rejecting unmatched log lines before invoking Perl's regex engine). Use **`regex.custom.pm`** if you want to copy-paste only a few standalone rules, or deploy **`regex.custom.optimized.pm`** (renamed to `/usr/local/csf/bin/regex.custom.pm`) on busy servers for single-pass parsing, `O(1)` startup-cached port hashes, and minimal CPU overhead.
+- **Built-in Live Testing & Stats One-Liners:** Every rule block includes ready-to-run `perl` one-liners in its header comments that invoke `custom_line()` directly against your active `/usr/local/csf/bin/regex.custom.pm`—allowing you to dry-run rules and view hit counts with log date ranges without modifying firewall state.
+
 * **Strict Defaults (Adjust for General Use):** The default thresholds in this toolkit are tuned for **zero-tolerance** environments (e.g., banning IPv6 probes after 1–3 hits or Apache PHP-FPM errors after 2 hits). On high-traffic public sites or shared servers, consider raising these thresholds (e.g., `3`–`5`) or tightening the IPv6 signature (`LEN=60` and `WINDOW=1024|65535`) to prevent false positives.
 * **Ban Duration & Cloudflare Sync:** Refer to **Section 1** above for details on switching between permanent (`"1"`) and temporary bans (e.g., `"86400"`), as well as enabling Cloudflare synchronization (`"3"`).
 
