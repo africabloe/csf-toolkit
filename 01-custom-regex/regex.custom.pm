@@ -59,18 +59,18 @@ if (
 ###############################################################################
 # 🟩 MASSCAN/ZMAP IPv6 detector
 # ✔ One-liner for debugging:
-# sudo perl -ne 'print "$1\t$_" if index($_,"TCP6IN Blocked*")!=-1 && index($_,"LEN=60 ")!=-1 && index($_,"RES=0x00 SYN URGP=0")!=-1 && /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+).*?WINDOW=(?:1024|65535)\b/' /var/log/kern.log
+# sudo perl -ne 'print "$1\t$_" if index($_,"TCP6IN Blocked*")!=-1 && index($_,"FLOWLBL=0 ")!=-1 && index($_,"RES=0x00 SYN URGP=0")!=-1 && /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+).*?(?:LEN=64 .*?WINDOW=8192|LEN=80 .*?WINDOW=65535|LEN=60 .*?WINDOW=(?:1024|65535))\b/' /var/log/kern.log
 ###############################################################################
 
 if (
     $globlogs{IPTABLES_LOG}{$lgfile}
     and index($line, 'TCP6IN Blocked*') != -1
-    and index($line, 'LEN=60 ') != -1
+    and index($line, 'FLOWLBL=0 ') != -1
     and index($line, 'RES=0x00 SYN URGP=0') != -1
-    and $line =~ /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+).*?WINDOW=(?:1024|65535)\b/
+    and $line =~ /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+).*?(?:LEN=64 .*?WINDOW=8192|LEN=80 .*?WINDOW=65535|LEN=60 .*?WINDOW=(?:1024|65535))\b/
 #   and $line =~ /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+)/ # Looser fingerprint (matches all IPv6 blocked SYN packets)
 ) {
-    return ( "IPv6 masscan-style scan detected", $1, "masscan_ipv6_detect", "3", "0", "1" );
+    return ( "IPv6 masscan-style scan detected", $1, "masscan_ipv6_detect", "1", "0", "1" );
 }
 
 ###############################################################################
@@ -110,7 +110,7 @@ if (
 ###############################################################################
 # 🟩 Generic blocked TCP probes
 # ✔ One-liner for debugging:
-# sudo perl -ne 'BEGIN{%ig=map{$_=>1}(53,80,443,25,465,587,993,995,1194,2222,22,10000,20000)} print "$1 (DPT=$2)\t$_" if index($_,"Blocked*")!=-1 && index($_," SYN ")!=-1 && /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=(\d+)\b/ && !$ig{$2}' /var/log/kern.log
+# sudo perl -ne 'BEGIN{%ig=map{$_=>1}(53,80,443,25,465,587,853,993,995,1194,2222,22,10000,20000)} print "$1 (DPT=$2)\t$_" if index($_,"Blocked*")!=-1 && index($_," SYN ")!=-1 && /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=(\d+)\b/ && !$ig{$2}' /var/log/kern.log
 ###############################################################################
 
 {
@@ -118,7 +118,7 @@ if (
 
     my %ignore = map { $_ => 1 } (
         # DNS / Web (add 853 if DoT is open)
-        53, 80, 443,
+        53, 80, 443, 853,
 
         # Mail (add 110, 143 if plain POP3/IMAP are open)
         25, 465, 587, 993, 995,
