@@ -120,7 +120,7 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default�
 | :--- | :--- | :---: | :---: | :--- |
 | `hidden_ssh_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting your closed default SSH port (22) (IPv4 & IPv6) |
 | `admin_probe` | `IPTABLES_LOG` | 1 | `0` (All) | Immediate ban on probes hitting Webmin/Usermin ports (IPv4 & IPv6) |
-| `masscan_ipv6_detect` | `IPTABLES_LOG` | 3 | `0` (All) | IPv6 Masscan/ZMap stateless SYN fingerprint (`URGP=0`) |
+| `masscan_ipv6_detect` | `IPTABLES_LOG` | `1` | `0` (All) | IPv6 Masscan/ZMap stateless SYN fingerprint (`FLOWLBL=0`, `URGP=0`) |
 | `zmap_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 ZMap fingerprint (`LEN=40`, `WINDOW=65535`, `URGP=0`) |
 | `masscan_detect` | `IPTABLES_LOG` | 1 | `0` (All) | IPv4 Masscan fingerprint (`LEN=40`, `WINDOW=1024`, `URGP=0`) |
 | `port_probe` | `IPTABLES_LOG` | 5 | `0` (All) | Generic blocked TCP SYN probes (ignores public service ports) |
@@ -143,13 +143,12 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default�
     ```bash
     sudo perl -ne '$c{$1}++ if index($_,"Blocked*")!=-1 && index($_," SYN ")!=-1 && /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?DPT=(\d+)\b/; END { for (sort { $c{$b} <=> $c{$a} } keys %c) { printf "%6d  DPT=%s\n", $c{$_}, $_; last if ++$i == 25 } }' /var/log/kern.log
     ```
-* **Rule Order Matters (Top-to-Bottom Execution):** LFD evaluates `regex.custom.pm` sequentially and stops at the first match (`return`). Always keep specific, single-hit fingerprint detectors (`masscan_detect`, `zmap_detect`, `masscan_ipv6_detect`) **above** the generic `port_probe` rule—otherwise `port_probe` will catch the packet first and wait for 5 hits instead of banning immediately.
+- **Rule Order Matters (Top-to-Bottom Execution):** LFD evaluates `regex.custom.pm` sequentially and stops at the first match (`return`). Always keep specific, single-hit fingerprint detectors (`masscan_detect`, `zmap_detect`, `masscan_ipv6_detect`) **above** the generic `port_probe` rule—otherwise `port_probe` will catch the packet first and wait for 5 hits instead of banning immediately.
 - **Early-Exit Optimization (`return 0`):** To save CPU cycles during heavy traffic or scans, `regex.custom.pm` includes early `return 0;` checkpoints after each log group (Netfilter `IPTABLES_LOG`, Apache `HTACCESS_LOG`/`CUSTOMx_LOG`, and Mail/Auth logs). If you write your own custom rules, place them **above** the corresponding `return 0;` line for that log source—otherwise LFD will exit early and never evaluate them.
 - **Choosing Between `regex.custom.pm` and `regex.custom.optimized.pm`:** Both files share identical rule tags, thresholds, and C-level `index()` pre-filtering (rejecting unmatched log lines before invoking Perl's regex engine). Use **`regex.custom.pm`** if you want to copy-paste only a few standalone rules, or deploy **`regex.custom.optimized.pm`** (renamed to `/usr/local/csf/bin/regex.custom.pm`) on busy servers for single-pass parsing, `O(1)` startup-cached port hashes, and minimal CPU overhead.
 - **Built-in Live Testing & Stats One-Liners:** Every rule block includes ready-to-run `perl` one-liners in its header comments that invoke `custom_line()` directly against your active `/usr/local/csf/bin/regex.custom.pm`—allowing you to dry-run rules and view hit counts with log date ranges without modifying firewall state.
-
-* **Strict Defaults (Adjust for General Use):** The default thresholds in this toolkit are tuned for **zero-tolerance** environments (e.g., banning IPv6 probes after 1–3 hits or Apache PHP-FPM errors after 2 hits). On high-traffic public sites or shared servers, consider raising these thresholds (e.g., `3`–`5`) or tightening the IPv6 signature (`LEN=60` and `WINDOW=1024|65535`) to prevent false positives.
-* **Ban Duration & Cloudflare Sync:** Refer to **Section 1** above for details on switching between permanent (`"1"`) and temporary bans (e.g., `"86400"`), as well as enabling Cloudflare synchronization (`"3"`).
+- **Strict Defaults (Adjust for General Use):** The default thresholds in this toolkit are tuned for **zero-tolerance** environments (e.g., banning stateless IPv6 probes on the 1st hit or Apache PHP-FPM errors after 2 hits). To prevent false positives on public servers, the IPv6 scanner detector requires `FLOWLBL=0` paired with known raw-socket header sizes (`LEN=64` + `WINDOW=8192`, `LEN=80` + `WINDOW=65535`, or `LEN=60` + `WINDOW=1024|65535`). On high-traffic shared servers, consider raising thresholds (e.g., `3`–`5`) to fit your traffic profile.
+- **Ban Duration & Cloudflare Sync:** Refer to **Section 1** above for details on switching between permanent (`"1"`) and temporary bans (e.g., `"86400"`), as well as enabling Cloudflare synchronization (`"3"`).
 
 ### Syntax Check & Reload
 Always validate Perl syntax before restarting LFD (`systemctl restart lfd` reloads `regex.custom.pm` immediately without rebuilding large `ipset` blocklists):
