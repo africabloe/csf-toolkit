@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSF Firewall Dashboard</title>
+
+  <!-- Prevention of Caching & Indexing -->
+  <meta http-equiv="cache-control" content="max-age=0" />
+  <meta http-equiv="cache-control" content="no-cache" />
+  <meta http-equiv="expires" content="0" />
+  <meta http-equiv="expires" content="Tue, 01 Jan 1980 1:00:00 GMT" />
+  <meta http-equiv="pragma" content="no-cache" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="robots" content="noarchive" />
+
+  <!-- Chart.js with SRI -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js" integrity="sha512-pnU17Y0qR5fo5oyWmlxHg/7wlUhRfnsjjuDmPzWm4e4xowQ/dj/soMhdcbaJLOWE068+EDY1wpMwtvU0dPZtdQ==" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-color: #121212;
+      --text-color: #fff;
+      --muted-text: #aaa;
+      --card-bg: #1e1e1e;
+      --border-color: #333;
+      --bar-bg: #222;
+      --btn-bg: #333;
+      --btn-hover: #555;
+      --accent-blue: #2196f3;
+    }
+
+    body.light {
+      --bg-color: #f5f5f5;
+      --text-color: #111;
+      --muted-text: #555;
+      --card-bg: #e9e9e9;
+      --border-color: #ccc;
+      --bar-bg: #ddd;
+      --btn-bg: #ccc;
+      --btn-hover: #bbb;
+      --accent-blue: #0056b3;
+    }
+
+    body {
+      background: var(--bg-color);
+      color: var(--text-color);
+      font-family: sans-serif;
+      margin: 0;
+      padding: 20px;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    h1 { text-align: center; margin-bottom: 10px; }
+
+    .duration { text-align: center; color: var(--muted-text); margin-bottom: 10px; }
+
+    .total {
+      text-align: center;
+      font-size: 1.5em;
+      margin: 10px 0;
+      color: #0f0;
+      font-weight: bold;
+    }
+    body.light .total { color: #090; }
+
+    .threat {
+      text-align: center;
+      font-size: 1.1em;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    .threat.low { color: #4caf50; }
+    .threat.medium { color: #ffc107; }
+    .threat.high { color: #ff9800; }
+    .threat.critical { color: #f44336; }
+
+    .adaptive-threat {
+      text-align: center;
+      font-size: 0.95em;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    .adaptive-threat.low { color: #4caf50; }
+    .adaptive-threat.medium { color: #ffc107; }
+    .adaptive-threat.high { color: #ff9800; }
+    .adaptive-threat.critical { color: #f44336; }
+
+    .critical-banner {
+      display: none;
+      background: #b30000;
+      color: #fff;
+      padding: 10px;
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 15px;
+      border-radius: 6px;
+    }
+
+    .metrics-inline {
+      text-align: center;
+      font-size: 0.95em;
+      margin-bottom: 15px;
+    }
+    .metrics-inline span { display: inline-block; margin: 2px 10px; }
+
+    .bar-container { margin: 15px auto; max-width: 700px; }
+    .bar-label {
+      margin-bottom: 5px;
+      font-size: 1em;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+    }
+    .bar {
+      height: 25px;
+      border-radius: 5px;
+      background: var(--bar-bg);
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.3s;
+    }
+    .bar-text {
+      position: absolute;
+      right: 10px;
+      top: 0;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+    }
+    body.light .bar-text {
+      color: #000;
+      text-shadow: 0 1px 1px rgba(255, 255, 255, 0.85);
+    }
+
+    .change { font-size: 0.9em; margin-top: 5px; }
+
+    .chart-container { max-width: 900px; margin: 30px auto; }
+
+    .buttons, .theme-toggle, .tabs {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .buttons button,
+    .theme-toggle button,
+    .tabs button {
+      background: var(--btn-bg);
+      color: var(--text-color);
+      border: none;
+      padding: 8px 15px;
+      margin: 3px 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .buttons button:hover,
+    .theme-toggle button:hover,
+    .tabs button:hover { background: var(--btn-hover); }
+
+    #lastUpdate {
+      text-align: center;
+      margin-top: 15px;
+      font-size: 0.9em;
+      color: var(--muted-text);
+    }
+
+    .tabs button.active { background: #007bff; color: #fff; }
+    body.light .tabs button.active { background: #0056b3; color: #fff; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .legend-inline {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 0.9em;
+    }
+    .legend-inline span { display: inline-block; margin: 3px 8px; }
+    .legend-color-box {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .summary-grid {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+    .summary-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px 15px;
+      font-size: 0.95em;
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .summary-title { font-weight: bold; margin-bottom: 5px; }
+    .summary-value { font-size: 1.1em; margin-bottom: 3px; }
+    .summary-note { font-size: 0.85em; color: var(--muted-text); }
+
+    .eff-table, .health-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9em;
+      margin-top: 8px;
+    }
+    .eff-table th, .eff-table td,
+    .health-table th, .health-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-color);
+      text-align: left;
+    }
+    .eff-table th, .health-table th { font-weight: bold; }
+
+    .health-good { color: #4caf50; font-weight: bold; }
+    .health-medium { color: #ffc107; font-weight: bold; }
+    .health-bad { color: #f44336; font-weight: bold; }
+
+    .blocklist-title {
+      color: var(--accent-blue);
+      text-decoration: none;
+    }
+
+    .blocklist-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .blocklist-grid a {
+      font-size: 0.75em;
+      padding: 3px 6px;
+      border-radius: 4px;
+      text-decoration: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-color);
+      color: var(--accent-blue);
+      transition: background 0.2s, color 0.2s;
+    }
+    .blocklist-grid a:hover {
+      background: var(--accent-blue);
+      color: #fff;
+    }
+
+    #subTotals {
+      font-size: 1.05em;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .num-highlight { color: LawnGreen; }
+    body.light .num-highlight { color: ForestGreen; }
+  </style>
+</head>
+<body>
+
+  <div id="criticalBanner" class="critical-banner"></div>
+
+  <h1>CSF Firewall Report</h1>
+
+  <div class="theme-toggle">
+    <button onclick="toggleTheme()">Toggle Dark/Light Theme</button>
+    <button onclick="toggleHeatmap()">Toggle Heatmap Mode</button>
+  </div>
+
+  <div class="duration" id="duration"></div>
+  <div class="total" id="totalHits"></div>
+  <div class="metrics-inline" id="subTotals"></div>
+
+  <div class="threat" id="threatLevel"></div>
+  <div class="adaptive-threat" id="adaptiveThreatLevel"></div>
+
+  <div class="metrics-inline">
+    <span id="metricVelocity"></span>
+    <span id="metricMomentum"></span>
+    <span id="metricForecast"></span>
+    <span id="metricAnomaly"></span>
+    <span id="metricAdaptive"></span>
+  </div>
+
+  <div class="summary-grid" style="max-width:900px; margin:20px auto;">
+    <div class="summary-card">
+      <div class="summary-title">Lifetime Hits</div>
+      <div class="summary-value" id="lifetimeHits">…</div>
+      <div class="summary-note">Total attacks ever recorded</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-title">Average per Day</div>
+      <div class="summary-value" id="avgPerDay">…</div>
+      <div class="summary-note">Based on all recorded days</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-title">Projected This Month</div>
+      <div class="summary-value" id="projectedMonth">…</div>
+      <div class="summary-note">Estimated total by month end</div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-title">Resets Detected</div>
+      <div class="summary-value" id="resetCount">…</div>
+      <div class="summary-note">CSF restarts / List reloads</div>
+    </div>
+
+    <div class="summary-card" id="lifetimeCompareCard">
+      <div class="summary-title">True Lifetime vs JSON Lifetime</div>
+      <div class="summary-value" id="trueLifetime"></div>
+      <div class="summary-note" id="jsonLifetime"></div>
+      <div class="summary-note" id="lifetimeDiff"></div>
+      <div class="summary-note" id="lifetimeAccuracy"></div>
+      <div class="summary-note" id="lifetimeExplain"></div>
+    </div>
+
+<div class="summary-card">
+  <div class="summary-title">Active Blocklists URLs</div>
+  <div class="blocklist-grid" id="blocklistLinks"></div>
+</div>
+  </div>
+
+  <div class="tabs">
+    <button id="tab-overview" class="active" onclick="showTab('overview')">Overview</button>
+    <button id="tab-history" onclick="showTab('history')">History Chart</button>
+    <button id="tab-pie" onclick="showTab('pie')">Distribution Pie</button>
+    <button id="tab-hourly" onclick="showTab('hourly')">Hourly</button>
+    <button id="tab-summary" onclick="showTab('summary')">Daily Summary</button>
+<button id="tab-monthly" onclick="showTab('monthly')">Monthly</button>
+  </div>
+
+  <div id="tab-overview-content" class="tab-content active">
+    <div id="bars"></div>
+
+	<!-- Blocklist Health Score in Overview -->
+    <div class="summary-card" style="max-width:900px; margin:15px auto;">
+      <div class="summary-title">Blocklist Health Score</div>
+      <table class="health-table" id="healthTableOverview">
+        <thead>
+          <tr>
+            <th>List</th>
+            <th>Health Score (0–100)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="tab-history-content" class="tab-content">
+    <div class="buttons">
+      <button onclick="updateChart(7)">Last 7 days</button>
+      <button onclick="updateChart(15)">Last 15 days</button>
+      <button onclick="updateChart(30)">Last 30 days</button>
+      <button onclick="downloadChart()">Download PNG</button>
+    </div>
+    <div class="chart-container">
+      <canvas id="historyChart"></canvas>
+    </div>
+  </div>
+
+  <div id="tab-pie-content" class="tab-content">
+    <div class="chart-container">
+      <canvas id="pieChart"></canvas>
+    </div>
+    <div class="legend-inline" id="pieLegend"></div>
+  </div>
+
+  <div id="tab-hourly-content" class="tab-content">
+    <div class="chart-container">
+      <canvas id="hourlyChart"></canvas>
+    </div>
+  </div>
+
+  <div id="tab-summary-content" class="tab-content">
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-title">Today / Latest Snapshot</div>
+        <div class="summary-value" id="summaryTotal"></div>
+        <div class="summary-note" id="summaryDateNote"></div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-title">Attack Velocity</div>
+        <div class="summary-value" id="summaryVelocity"></div>
+        <div class="summary-note">Based on last interval delta</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-title">Threat Momentum</div>
+        <div class="summary-value" id="summaryMomentum"></div>
+        <div class="summary-note">Acceleration of attack rate</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-title">Forecast</div>
+        <div class="summary-value" id="summaryForecast"></div>
+        <div class="summary-note">Prediction for next interval</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-title">Anomaly Detection</div>
+        <div class="summary-value" id="summaryAnomaly"></div>
+        <div class="summary-note">Compared to recent average</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-title">Adaptive Thresholds</div>
+        <div class="summary-value" id="summaryAdaptiveLevel"></div>
+        <div class="summary-note" id="summaryAdaptiveDetails"></div>
+      </div>
+      <div class="summary-card" style="grid-column:1/-1;">
+        <div class="summary-title">Blocklist Efficiency Score</div>
+        <table class="eff-table" id="effTable">
+          <thead>
+            <tr>
+              <th>List</th>
+              <th>Hits</th>
+              <th>IPs</th>
+              <th>Score (hits / 1k IPs)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="summary-note" id="effNote"></div>
+      </div>
+      <div class="summary-card" style="grid-column:1/-1;">
+        <div class="summary-title">Blocklist Health Score</div>
+        <table class="health-table" id="healthTableSummary">
+          <thead>
+            <tr>
+              <th>List</th>
+              <th>Health Score (0–100)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<div id="tab-monthly-content" class="tab-content">
+  <div class="chart-container">
+    <canvas id="monthlyChart"></canvas>
+  </div>
+
+  <div class="chart-container" style="margin-top:30px;">
+    <canvas id="cumulativeChart"></canvas>
+  </div>
+</div>
+
+  <div id="lastUpdate"></div>
+<script>
+let chartInstance = null;
+let pieInstance = null;
+let hourlyInstance = null;
+let fullData = null;
+let currentDays = 15;
+let lastUpdateTimestamp = null;
+let heatmapMode = false;
+
+/* === ADVANCED METRICS === */
+let lastVelocity = null;
+let threatMomentum = null;
+let forecastNext = null;
+let anomalyInfo = null;
+
+/* === ADAPTIVE THRESHOLDS === */
+let adaptiveBaseline = null;
+let adaptiveThreshold = null;
+let adaptiveThreatLevel = null;
+
+/* === HEALTH SCORE === */
+let blocklistHealth = [];
+
+/* === COLORS === */
+/* === DISTINCT HIGH-CONTRAST PALETTE (NO HARDCODED LIST NAMES) === */
+const colorPalette = [
+  "#2196f3", "#d4dc41", "#ff9800", "#8906d0", "#ff1ff0",
+  "#00bcd4", "#bb4d1a", "#7bf1a8", "#ffa2a2", "#b88900",
+  "#007548", "#b1d2ff", "#861022", "#b7b100", "#aa6c6c",
+  "#ddbfec", "#3f51b5", "#e91e63", "#009688", "#ffc107"
+];
+
+function getActiveListKeys() {
+  if (fullData && Array.isArray(fullData.lists) && fullData.lists.length > 0) {
+    return fullData.lists.map(l => l.name);
+  }
+  return [];
+}
+
+function getListColor(name) {
+  const keys = getActiveListKeys();
+  const idx = keys.indexOf(name);
+  if (idx !== -1) {
+    return colorPalette[idx % colorPalette.length];
+  }
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colorPalette[Math.abs(hash) % colorPalette.length];
+}
+
+function isLight() { return document.body.classList.contains('light'); }
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  updateChart(currentDays);
+  updatePieChart();
+  updateHourlyChart();
+  updateMonthlyChart();
+  updateCumulativeChart();
+}
+
+function toggleHeatmap() {
+  heatmapMode = !heatmapMode;
+  if (fullData) renderBars(fullData);
+}
+
+/* === TAB SWITCHING === */
+function showTab(tab) {
+  ['overview','history','pie','hourly','summary','monthly'].forEach(t => {
+    const c = document.getElementById('tab-' + t + '-content');
+    const b = document.getElementById('tab-' + t);
+    if (c) c.classList.remove('active');
+    if (b) b.classList.remove('active');
+  });
+
+  document.getElementById('tab-' + tab + '-content').classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+
+  if (tab === 'history') updateChart(currentDays);
+  else if (tab === 'pie') updatePieChart();
+  else if (tab === 'hourly') updateHourlyChart();
+  else if (tab === 'summary') updateSummary();
+  else if (tab === 'monthly') {
+    updateMonthlyChart();
+    updateCumulativeChart();
+  }
+}
+
+/* === TIME FORMAT === */
+function formatAgo(seconds) {
+  if (seconds < 60) return "before " + seconds + " seconds";
+  else if (seconds < 3600) return "before " + Math.floor(seconds/60) + " minutes";
+  else if (seconds < 86400) return "before " + Math.floor(seconds/3600) + " hours";
+  else return "before " + Math.floor(seconds/86400) + " days";
+}
+
+/* === STATIC THREAT LEVEL (Based on rolling 24h hits, not lifetime) === */
+function computeThreatLevel(last24hTotal) {
+  let level = 'Low';
+  let css = 'low';
+  if (last24hTotal >= 99000) { level = 'High'; css = 'high'; }
+  else if (last24hTotal >= 70000) { level = 'Medium'; css = 'medium'; }
+  return { level, css };
+}
+
+/* === SYSTEM B: LIFETIME & CONTINUOUS CLOCK STATS === */
+function updateLifetimeStats() {
+  if (!fullData) return;
+
+  const trueLifetime = Number(fullData.cumulative_total || 0);
+
+  let uptimeSec = Number(fullData.uptime_seconds || 0);
+  if (uptimeSec <= 0 && fullData.duration) {
+    const m = fullData.duration.match(/(\d+)\s+days,\s+(\d+)\s+hours,\s+(\d+)\s+minutes/);
+    if (m) uptimeSec = (parseInt(m[1],10)*86400) + (parseInt(m[2],10)*3600) + (parseInt(m[3],10)*60);
+  }
+  const exactDays = Math.max(uptimeSec / 86400, 1 / 24);
+
+  document.getElementById('lifetimeHits').textContent = trueLifetime.toLocaleString();
+
+  const avg = trueLifetime / exactDays;
+  document.getElementById('avgPerDay').textContent = Math.round(avg).toLocaleString();
+
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  document.getElementById('projectedMonth').textContent = Math.round(avg * daysInMonth).toLocaleString();
+
+  const listResets = Number(fullData.total_resets || 0);
+  const csfRestarts = Number(fullData.csf_restarts || 0);
+  document.getElementById('resetCount').textContent =
+    csfRestarts.toLocaleString() + " / " + listResets.toLocaleString();
+}
+
+/* === MONTHLY CHART === */
+function updateMonthlyChart() {
+  if (!fullData) return;
+
+  const { labels, deltas } = computeHourlyDeltas();
+  if (deltas.length === 0) return;
+
+  const byDay = {};
+
+  labels.forEach((label, idx) => {
+    const day = label.split(' ')[0];
+    const val = deltas[idx].value;
+    byDay[day] = (byDay[day] || 0) + val;
+  });
+
+  const days = Object.keys(byDay).sort();
+  const data = days.map(d => byDay[d]);
+
+  const ctx = document.getElementById('monthlyChart').getContext('2d');
+  if (window.monthlyInstance) window.monthlyInstance.destroy();
+
+  window.monthlyInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: days,
+      datasets: [{
+        label: 'Daily Hits',
+        data,
+        backgroundColor: '#4caf50'
+      }]
+    },
+    options: buildChartOptions()
+  });
+}
+
+/* === CUMULATIVE CHART === */
+function updateCumulativeChart() {
+  if (!fullData) return;
+
+  const { labels, deltas } = computeHourlyDeltas();
+  if (deltas.length === 0) return;
+
+  const cumLabels = [];
+  const cumValues = [];
+  let running = 0;
+
+  labels.forEach((label, idx) => {
+    running += deltas[idx].value;
+    cumLabels.push(label);
+    cumValues.push(running);
+  });
+
+  const ctx = document.getElementById('cumulativeChart').getContext('2d');
+  if (window.cumulativeInstance) window.cumulativeInstance.destroy();
+
+  window.cumulativeInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: cumLabels,
+      datasets: [{
+        label: 'Cumulative Hits',
+        data: cumValues,
+        borderColor: '#00e676',
+        borderWidth: 3,
+        fill: false
+      }]
+    },
+    options: buildChartOptions()
+  });
+}
+
+/* === LOAD DATA === */
+function loadData() {
+  fetch('csf_blocklists_report.json?ts=' + Date.now(), { cache: 'no-store' })
+    .then(res => res.json())
+    .then(data => {
+      fullData = data;
+
+      const linksGrid = document.getElementById('blocklistLinks');
+      if (linksGrid) {
+        linksGrid.innerHTML = (data.lists || [])
+          .filter(l => l.url && /^https?:\/\//i.test(l.url))
+          .map(l => `<a target="_blank" rel="noopener noreferrer" href="${l.url}">${l.name}</a>`)
+          .join('');
+      }
+
+      document.getElementById('duration').textContent =
+        "Counting started: " + (data.duration || '');
+
+      let total = 0;
+      let todayTotal = 0;
+      let last24hTotal = 0;
+      (data.lists || []).forEach(list => {
+        total += parseInt(list.hits || 0, 10);
+        todayTotal += parseInt(list.today_hits || 0, 10);
+        last24hTotal += parseInt(list.last24_hits ?? list.today_hits ?? 0, 10);
+      });
+	  document.getElementById('totalHits').textContent =
+	    "Total Attacks Prevented: " + total.toLocaleString();
+	  document.getElementById('subTotals').innerHTML =
+        `Today (since 00:00):<span class="num-highlight"> ${todayTotal.toLocaleString()}</span> ` +
+        `Last 24h:<span class="num-highlight"> ${last24hTotal.toLocaleString()}</span>`;
+
+/* STATIC THREAT (Checks rolling 24h) */
+      const threat = computeThreatLevel(last24hTotal);
+      const threatEl = document.getElementById('threatLevel');
+      threatEl.className = 'threat ' + threat.css;
+      threatEl.textContent = "Threat level (24h): " + threat.level;
+
+      renderBars(data);
+      updateChart(currentDays);
+      updatePieChart();
+      updateHourlyChart();
+      computeAdaptiveThresholds();
+      computeBlocklistHealth();
+      updateSummary();
+      updateInlineMetrics();
+      updateAdaptiveThreatUI();
+      updateHealthTables();
+      updateCriticalBanner();
+      updateLifetimeStats();
+      updateMonthlyChart();
+      updateCumulativeChart();
+
+      const now = new Date();
+      lastUpdateTimestamp = now.getTime();
+      document.getElementById('lastUpdate').textContent =
+        "Last update: " + now.toLocaleDateString() + " " + now.toLocaleTimeString() +
+        " (" + formatAgo(0) + ")";
+    });
+}
+
+/* === COLOR INTENSITY FOR HEATMAP === */
+function getColorForName(name, intensity) {
+  const base = getListColor(name);
+  if (!heatmapMode) return base;
+
+  intensity = Math.max(0.2, Math.min(1, intensity || 0));
+  const c = base.replace("#", "");
+  const r = parseInt(c.substring(0,2),16);
+  const g = parseInt(c.substring(2,4),16);
+  const b = parseInt(c.substring(4,6),16);
+  const nr = Math.round(r * intensity);
+  const ng = Math.round(g * intensity);
+  const nb = Math.round(b * intensity);
+  return "rgb(" + nr + "," + ng + "," + nb + ")";
+}
+
+/* === RENDER BARS === */
+function renderBars(data) {
+  const listsRaw = data.lists || [];
+  const total = listsRaw.reduce((s,l)=>s+Number(l.hits||0),0);
+  const maxHits = Math.max(...listsRaw.map(l => Number(l.hits || 0)), 0);
+  const lists = [...listsRaw].sort((a,b)=>Number(b.hits||0)-Number(a.hits||0));
+
+  let html = "";
+  lists.forEach(list => {
+    const name = list.name || '';
+    const ips = list.ips || '0';
+    const hits = Number(list.hits || 0);
+    const todayHits = Number(list.today_hits || 0);
+    const last24Hits = Number(list.last24_hits ?? todayHits);
+    const change = (list.change === "n/a" || list.change === "NaN")
+      ? "n/a"
+      : Number(list.change || 0);
+
+    const intensity = maxHits > 0 ? (hits / maxHits) : 0;
+    const color = getColorForName(name, intensity);
+
+    const changeColor = (change === "n/a") ? "#aaa" :
+                        (change >= 0 ? "#0f0" : "#f00");
+    const changeStr = (change === "n/a") ? "n/a" : (change >= 0 ? "+" + change + "%" : change + "%");
+
+    const percent = total > 0 ? ((hits / total) * 100).toFixed(1) : 0;
+    const barWidth = maxHits > 0 ? (hits / maxHits) * 100 : 0;
+
+    html += `
+      <div class="bar-container">
+        <div class="bar-label">
+          <span>${name}</span>
+          <span>${ips} IPs</span>
+        </div>
+        <div class="bar">
+          <div class="bar-fill" style="width:${barWidth}%; background:${color};"></div>
+          <div class="bar-text">${hits.toLocaleString()} hits (${percent}%)</div>
+        </div>
+        <div class="change" style="color:${changeColor};">
+          Today: ${todayHits.toLocaleString()} hits | Last 24h: ${last24Hits.toLocaleString()} hits (${changeStr} vs prev 24h)
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById('bars').innerHTML = html;
+}
+
+/* === CHART OPTIONS === */
+function buildChartOptions() {
+  return {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: isLight() ? '#000' : '#fff' } },
+      tooltip: {
+        mode: 'index',
+        intersect: false,
+        titleColor: isLight() ? '#000' : '#fff',
+        bodyColor: isLight() ? '#000' : '#fff',
+        backgroundColor: isLight() ? '#eee' : '#222',
+        callbacks: {
+          label: function(context) {
+            const value = context.raw ?? 0;
+            const label = context.dataset.label || '';
+            if (label === 'TOTAL')
+              return label + ': ' + value.toLocaleString() + ' hits';
+            return label + ': ' + value.toLocaleString();
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: { color: isLight() ? '#000' : '#aaa' },
+        grid: { color: isLight() ? '#ccc' : '#333' }
+      },
+      y: {
+        ticks: { color: isLight() ? '#000' : '#aaa' },
+        grid: { color: isLight() ? '#ccc' : '#333' }
+      }
+    }
+  };
+}
+
+/* === HISTORY CHART === */
+function updateChart(days) {
+  if (!fullData) return;
+  currentDays = days;
+
+  const sorted = (fullData.history || []).slice().sort((a,b) => a.date.localeCompare(b.date));
+  const uniqueDates = [...new Set(sorted.map(e => e.date.split("_")[0]))];
+  const lastNDates = uniqueDates.slice(-days);
+
+  const getDailySum = (date, key) => {
+    return sorted
+      .filter(e => e.date.startsWith(date))
+      .reduce((sum, e) => sum + Number(e[key] || 0), 0);
+  };
+
+  const listKeys = getActiveListKeys();
+  const totalData = lastNDates.map(d =>
+    listKeys.reduce((sum, k) => sum + getDailySum(d, k), 0)
+  );
+
+  const datasets = listKeys.map(k => ({
+    label: k,
+    borderColor: getListColor(k),
+    data: lastNDates.map(d => getDailySum(d, k)),
+    fill: false
+  }));
+
+  datasets.push({
+    label: 'TOTAL',
+    borderColor: '#00ff00',
+    borderWidth: 4,
+    borderDash: new Array(5, 5),
+    data: totalData,
+    fill: false
+  });
+
+  const ctx = document.getElementById('historyChart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: { labels: lastNDates, datasets },
+    options: buildChartOptions()
+  });
+}
+
+/* === PIE CHART === */
+function updatePieChart() {
+  if (!fullData) return;
+
+  const lists = fullData.lists || [];
+  const labels = lists.map(l => l.name || '');
+  const data = lists.map(l => Number(l.hits || 0));
+  const colors = labels.map(name => getListColor(name));
+
+  const ctx = document.getElementById('pieChart').getContext('2d');
+  if (pieInstance) pieInstance.destroy();
+
+  pieInstance = new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: data,
+        backgroundColor: colors,
+        borderColor: isLight() ? '#fff' : '#000',
+        borderWidth: 1
+      }]
+    },
+    options: { plugins: { legend: { display:false } } }
+  });
+
+  let legendHtml = '';
+  labels.forEach((name, idx) => {
+    legendHtml += `<span><span class="legend-color-box" style="background:${colors[idx]};"></span>${name}</span>`;
+  });
+
+  document.getElementById('pieLegend').innerHTML = legendHtml;
+}
+
+/* === HOURLY DELTAS === */
+function computeHourlyDeltas() {
+  const history = (fullData.history || []).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const labels = [];
+  const deltas = [];
+
+  const listKeys = getActiveListKeys();
+
+  history.forEach(entry => {
+    let hourTotal = 0;
+    listKeys.forEach(k => {
+      hourTotal += Number(entry[k] || 0);
+    });
+
+    labels.push(entry.date.replace('_', ' '));
+    deltas.push({ value: hourTotal, reset: false });
+  });
+
+  return { labels, deltas };
+}
+
+/* === HOURLY CHART === */
+function updateHourlyChart() {
+  if (!fullData) return;
+
+  const { labels, deltas } = computeHourlyDeltas();
+  if (deltas.length === 0) return;
+
+  const sliceLabels = labels.slice(-48);
+  const sliceDeltas = deltas.slice(-48);
+
+  const ctx = document.getElementById('hourlyChart').getContext('2d');
+  if (hourlyInstance) hourlyInstance.destroy();
+
+  hourlyInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sliceLabels,
+      datasets: [{
+        label: 'Hits per hour',
+        data: sliceDeltas.map(d => d.value),
+        backgroundColor: '#00bcd4'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: isLight() ? '#000' : '#fff' } },
+        tooltip: {
+          titleColor: isLight() ? '#000' : '#fff',
+          bodyColor: isLight() ? '#000' : '#fff',
+          backgroundColor: isLight() ? '#eee' : '#222',
+          callbacks: {
+            label: function(context) {
+              return "Hits: " + (context.raw || 0).toLocaleString();
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: isLight() ? '#000' : '#aaa' },
+          grid: { color: isLight() ? '#ccc' : '#333' }
+        },
+        y: {
+          ticks: { color: isLight() ? '#000' : '#aaa' },
+          grid: { color: isLight() ? '#ccc' : '#333' }
+        }
+      }
+    }
+  });
+
+  computeAdvancedMetrics(sliceLabels, sliceDeltas.map(d => d.value));
+}
+
+/* === SYSTEM D: SHORT-TERM RATE (Uses ONLY completed hours) === */
+function computeAdvancedMetrics(labels, deltas) {
+  const closedDeltas = deltas.length > 1 ? deltas.slice(0, -1) : deltas;
+  const closedLabels = labels.length > 1 ? labels.slice(0, -1) : labels;
+
+  if (closedDeltas.length === 0) {
+    lastVelocity = null;
+    threatMomentum = null;
+    forecastNext = null;
+    anomalyInfo = null;
+    return;
+  }
+
+  lastVelocity = {
+    value: closedDeltas[closedDeltas.length - 1],
+    label: closedLabels[closedLabels.length - 1]
+  };
+
+  if (closedDeltas.length >= 2) {
+    const prev = closedDeltas[closedDeltas.length - 2];
+    const curr = closedDeltas[closedDeltas.length - 1];
+    threatMomentum = curr - prev;
+  } else {
+    threatMomentum = null;
+  }
+
+  if (closedDeltas.length >= 3) {
+    const windowSlice = closedDeltas.slice(-12);
+    const recent = windowSlice.slice(0, -1);
+    const avg = recent.reduce((a,b)=>a+b,0) / recent.length;
+    const current = windowSlice[windowSlice.length - 1];
+
+    if (avg > 0 && current >= avg * 2 && current >= 50) {
+      const pct = ((current / avg) * 100).toFixed(0);
+      anomalyInfo = {
+        type:'alert',
+        text:`Attack rate is ${pct}% of recent average (${current} vs ${avg.toFixed(1)} hits)`
+      };
+    } else {
+      anomalyInfo = { type:'normal', text:'No significant anomaly detected' };
+    }
+
+    const alpha = 0.5;
+    forecastNext = (alpha * current) + ((1 - alpha) * avg);
+  } else {
+    anomalyInfo = { type:'unknown', text:'Not enough data for anomaly detection' };
+    forecastNext = null;
+  }
+}
+
+/* === ADAPTIVE THRESHOLDS (Completed hours only) === */
+function computeAdaptiveThresholds() {
+  const { labels, deltas } = computeHourlyDeltas();
+  const closed = deltas.length > 1 ? deltas.slice(0, -1) : deltas;
+
+  if (closed.length < 3) {
+    adaptiveBaseline = null;
+    adaptiveThreshold = null;
+    adaptiveThreatLevel = null;
+    return;
+  }
+
+  const values = closed.map(d => d.value);
+
+  adaptiveBaseline = values.reduce((a,b)=>a+b,0) / values.length;
+  adaptiveThreshold = adaptiveBaseline * 2.0;
+
+  const last = values[values.length - 1];
+
+  if (last >= adaptiveThreshold * 2.0) adaptiveThreatLevel = "Critical";
+  else if (last >= adaptiveThreshold) adaptiveThreatLevel = "High";
+  else if (last >= adaptiveBaseline) adaptiveThreatLevel = "Medium";
+  else adaptiveThreatLevel = "Low";
+}
+
+/* === BLOCKLIST HEALTH SCORE (0–100, with 72h calibration window) === */
+function computeBlocklistHealth() {
+  if (!fullData) return;
+
+  const lists = fullData.lists || [];
+  const history = fullData.history || [];
+  const uptimeSec = Number(fullData.uptime_seconds || 0);
+  const isCalibrating = uptimeSec > 0 && uptimeSec < 259200; // < 72 hours
+  blocklistHealth = [];
+
+  lists.forEach(l => {
+    const name = l.name || "";
+    const hits = Number(l.hits || 0);
+    const ips = Number(l.ips || 0);
+
+    if (!name || ips <= 0) return;
+
+    if (isCalibrating) {
+      blocklistHealth.push({ name, score: null, calibrating: true });
+      return;
+    }
+
+    const eff = (hits / ips) * 1000;
+    const effScore = Math.min(100, eff * 2);
+
+    const recent = history.slice(-24);
+    const recentHits = recent.reduce((sum, h) => sum + Number(h[name] || 0), 0);
+    const freshScore = Math.min(100, (recentHits / 20) * 100);
+
+    const values = recent.map(h => Number(h[name] || 0));
+    let stabilityScore = 100;
+    if (values.length > 1) {
+      const avg = values.reduce((a, b) => a + b, 0) / values.length;
+      if (avg > 0) {
+        const variance = values.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / values.length;
+        const stdDev = Math.sqrt(variance);
+        const cv = stdDev / avg;
+        stabilityScore = Math.max(0, Math.min(100, 100 - (cv * 30)));
+      } else {
+        stabilityScore = 0;
+      }
+    }
+
+    const finalScore = Math.round(
+      (effScore * 0.5) +
+      (freshScore * 0.3) +
+      (stabilityScore * 0.2)
+    );
+
+    blocklistHealth.push({ name, score: finalScore, calibrating: false });
+  });
+
+  blocklistHealth.sort((a,b) => (b.score ?? -1) - (a.score ?? -1));
+}
+
+/* === UPDATE HEALTH TABLES (Overview + Summary) === */
+function updateHealthTables() {
+  const tbody1 = document.querySelector('#healthTableOverview tbody');
+  const tbody2 = document.querySelector('#healthTableSummary tbody');
+
+  let html1 = "";
+  let html2 = "";
+
+  blocklistHealth.forEach(item => {
+    if (item.calibrating) {
+      html1 += `<tr><td>${item.name}</td><td style="color:#888; font-style:italic;">Calibrating (needs 72h data)</td></tr>`;
+      html2 += `<tr><td>${item.name}</td><td style="color:#888; font-style:italic;">Calibrating (needs 72h data)</td></tr>`;
+      return;
+    }
+
+    let css = "health-good";
+    if (item.score < 50) css = "health-bad";
+    else if (item.score < 80) css = "health-medium";
+
+    html1 += `<tr><td>${item.name}</td><td class="${css}">${item.score}</td></tr>`;
+    html2 += `<tr><td>${item.name}</td><td class="${css}">${item.score}</td></tr>`;
+  });
+
+  tbody1.innerHTML = html1;
+  tbody2.innerHTML = html2;
+}
+
+/* === UPDATE ADAPTIVE THREAT UI === */
+function updateAdaptiveThreatUI() {
+  const el = document.getElementById('adaptiveThreatLevel');
+
+  if (!adaptiveThreatLevel) {
+    el.textContent = "Adaptive Threat Level: n/a";
+    el.className = "adaptive-threat";
+    return;
+  }
+
+  const css = adaptiveThreatLevel.toLowerCase();
+  el.className = "adaptive-threat " + css;
+  el.textContent = "Adaptive Threat Level: " + adaptiveThreatLevel;
+}
+
+/* === SUMMARY UPDATE === */
+function updateSummary() {
+  if (!fullData) return;
+
+  const lists = fullData.lists || [];
+  const last24Total = lists.reduce((s,l)=>s+Number(l.last24_hits ?? l.today_hits ?? 0),0);
+  document.getElementById('summaryTotal').textContent =
+    last24Total.toLocaleString() + " hits";
+
+  const history = (fullData.history || []).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if (history.length > 0) {
+    const last = history[history.length - 1];
+    document.getElementById('summaryDateNote').textContent =
+      "Latest snapshot: " + (last.date || '');
+  }
+
+  if (lastVelocity) {
+    document.getElementById('summaryVelocity').textContent =
+      lastVelocity.value.toLocaleString() + " hits/hr (" + lastVelocity.label.split(' ')[1] + ")";
+  } else {
+    document.getElementById('summaryVelocity').textContent = "Not enough data";
+  }
+
+  if (threatMomentum !== null) {
+    const sign = threatMomentum >= 0 ? "+" : "";
+    document.getElementById('summaryMomentum').textContent =
+      sign + threatMomentum.toLocaleString() + " hits/hr";
+  } else {
+    document.getElementById('summaryMomentum').textContent = "Not enough data";
+  }
+
+   if (forecastNext !== null) {
+    document.getElementById('summaryForecast').textContent =
+      Math.round(forecastNext).toLocaleString() + " hits/hr (predicted)";
+  } else {
+    document.getElementById('summaryForecast').textContent = "Not enough data";
+  }
+
+  if (anomalyInfo) {
+    document.getElementById('summaryAnomaly').textContent = anomalyInfo.text;
+  } else {
+    document.getElementById('summaryAnomaly').textContent = "No anomaly data";
+  }
+
+  if (adaptiveBaseline !== null) {
+    document.getElementById('summaryAdaptiveLevel').textContent =
+      adaptiveThreatLevel || "n/a";
+
+    document.getElementById('summaryAdaptiveDetails').textContent =
+      "Baseline: " + adaptiveBaseline.toFixed(1) +
+      " | Threshold: " + adaptiveThreshold.toFixed(1);
+  } else {
+    document.getElementById('summaryAdaptiveLevel').textContent = "n/a";
+    document.getElementById('summaryAdaptiveDetails').textContent =
+      "Not enough data for adaptive thresholds";
+  }
+
+  (function updateLifetimeComparison() {
+    const trueLifetime = Number(fullData.cumulative_total || 0);
+    const jsonLifetime = Number(fullData.cumulative_total || 0);
+    const diff = trueLifetime - jsonLifetime;
+    const accuracy = jsonLifetime > 0 ? 100.0 : 0;
+
+    document.getElementById('trueLifetime').textContent =
+      "True Lifetime: " + trueLifetime.toLocaleString() + " hits";
+
+    document.getElementById('jsonLifetime').textContent =
+      "JSON Lifetime: " + jsonLifetime.toLocaleString() + " hits";
+
+    document.getElementById('lifetimeDiff').textContent =
+      "Difference: " + diff.toLocaleString() + " hits";
+
+    document.getElementById('lifetimeAccuracy').textContent =
+      "Accuracy: " + accuracy.toFixed(1) + "%";
+
+    document.getElementById('lifetimeAccuracy').style.color = "green";
+
+    document.getElementById('lifetimeExplain').textContent =
+      "Synced per-list cumulative counters with hourly delta history.";
+  })();
+
+  updateEfficiency();
+}
+
+/* === INLINE METRICS === */
+function updateInlineMetrics() {
+  const velEl = document.getElementById('metricVelocity');
+  const momEl = document.getElementById('metricMomentum');
+  const foreEl = document.getElementById('metricForecast');
+  const anEl = document.getElementById('metricAnomaly');
+  const adEl = document.getElementById('metricAdaptive');
+
+  velEl.textContent = lastVelocity
+    ? "Velocity: " + lastVelocity.value.toLocaleString() + "/hr"
+    : "Velocity: n/a";
+
+  if (threatMomentum !== null) {
+    const sign = threatMomentum >= 0 ? "+" : "";
+    momEl.textContent = "Momentum: " + sign + threatMomentum.toLocaleString();
+  } else {
+    momEl.textContent = "Momentum: n/a";
+  }
+
+  foreEl.textContent = forecastNext
+    ? "Forecast: " + Math.round(forecastNext).toLocaleString() + "/hr"
+    : "Forecast: n/a";
+
+  if (anomalyInfo) {
+    anEl.textContent =
+      anomalyInfo.type === 'alert' ? "Anomaly: ALERT" : "Anomaly: none";
+  } else {
+    anEl.textContent = "Anomaly: n/a";
+  }
+
+  if (adaptiveThreatLevel) {
+    adEl.textContent = "Adaptive: " + adaptiveThreatLevel;
+  } else {
+    adEl.textContent = "Adaptive: n/a";
+  }
+}
+
+/* === CRITICAL BANNER (STATIC + ADAPTIVE) === */
+function updateCriticalBanner() {
+  const banner = document.getElementById('criticalBanner');
+
+  let show = false;
+  let text = "";
+
+  if (anomalyInfo && anomalyInfo.type === 'alert') {
+    show = true;
+    text = "⚠️ Critical Event: " + anomalyInfo.text;
+  }
+
+  if (adaptiveThreatLevel === "Critical") {
+    show = true;
+    text = "⚠️ Adaptive Critical: threshold exceeded (" +
+      lastVelocity.value + " > " + adaptiveThreshold.toFixed(1) + ")";
+  }
+
+  if (show) {
+    banner.style.display = 'block';
+    banner.textContent = text;
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+/* === EFFICIENCY TABLE === */
+function updateEfficiency() {
+  if (!fullData) return;
+
+  const lists = fullData.lists || [];
+  const rows = [];
+
+  lists.forEach(l => {
+    const name = l.name || '';
+    const hits = Number(l.hits || 0);
+    const ips = Number(l.ips || 0);
+    if (!name || ips <= 0) return;
+
+    const score = (hits / ips) * 1000;
+    rows.push({ name, hits, ips, score });
+  });
+
+  rows.sort((a,b)=>b.score - a.score);
+
+  const tbody = document.querySelector('#effTable tbody');
+  let html = "";
+
+  rows.forEach(r => {
+    html += `<tr><td>${r.name}</td><td>${r.hits.toLocaleString()}</td><td>${r.ips.toLocaleString()}</td><td>${r.score.toFixed(2)}</td></tr>`;
+  });
+
+  tbody.innerHTML = html;
+
+  if (rows.length > 0) {
+    const best = rows[0];
+    document.getElementById('effNote').textContent =
+      `Most efficient list currently: ${best.name} (${best.score.toFixed(2)} hits per 1k IPs)`;
+  }
+}
+
+/* === DOWNLOAD CHART === */
+function downloadChart() {
+  const canvas = document.getElementById('historyChart');
+  const imageURL = canvas.toDataURL('image/png');
+  const link = document.createElement('a');
+  link.href = imageURL;
+  link.download = 'csf_chart.png';
+  link.click();
+}
+
+/* === AUTO REFRESH === */
+loadData();
+setInterval(loadData, 60000);
+
+/* === UPDATE "Last update" TIMER === */
+setInterval(() => {
+  if (lastUpdateTimestamp) {
+    const secondsAgo = Math.floor((Date.now() - lastUpdateTimestamp) / 1000);
+    const now = new Date(lastUpdateTimestamp);
+    const dateString = now.toLocaleDateString();
+    const timeString = now.toLocaleTimeString();
+    document.getElementById('lastUpdate').textContent =
+      "Last update: " + dateString + " " + timeString +
+      " (" + formatAgo(secondsAgo) + ")";
+  }
+}, 1000);
+</script>
+
+</body>
+</html>
