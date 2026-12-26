@@ -4,41 +4,41 @@ Production-tested **IPset blocklist counter tracker**, **multi-source threat int
 
 > **Reference Architecture Only (No Installer):** This module is shared strictly as working reference code and architectural documentation for experienced system administrators. It is **not** a plug-and-play package and does not include an automated installer.
 >
-> **Server-Specific Tuning Notice:** Thresholds, scoring weights, cron intervals, and retention windows in these scripts are calibrated for a specific production server profile. You **must** review and adapt these values to match your own traffic volume, hardware resources, and security policy before deploying.
+> **Server-Specific Tuning Notice:** Thresholds, risk weights, port scores, cron intervals, and retention windows in these scripts are calibrated for a specific production server profile. You **must** review and adapt these values to match your own traffic volume, hardware resources, and security policy before deploying.
 
 ## 1. Architecture & Directory Layout (`/opt/csf-toolkit`)
 
-The pipeline runs centrally from `/opt/csf-toolkit` under `root` ownership, writes state/telemetry to atomic JSON files, and exposes only the static dashboards and JSON feeds via symlinks to a web-accessible directory protected by HTTP Digest Authentication.
+The pipeline runs centrally from `/opt/csf-toolkit` under `root` ownership, writes state and telemetry to atomic JSON files, and exposes only the static dashboards and JSON feeds via symlinks to a web-accessible directory protected by HTTP Digest Authentication.
 
 ```text
 /opt/csf-toolkit/
 ├── bin/
-│   ├── csf_blocklists_report.sh       # IPset & Netfilter packet counter telemetry (every 5m)
-│   ├── syslog_telemetry_report.sh     # Multi-log parser & threat scoring engine
-│   └── archive_block_suggestions.sh   # 90-day persistent attacker aggregator (csf.deny candidates)
+│   ├── csf_blocklists_report.sh         # IPset & Netfilter packet counter telemetry (every 5m)
+│   ├── syslog_telemetry_report.sh       # Multi-log parser & per-IP threat scoring engine (every 2h)
+│   └── archive_block_suggestions.sh     # 90-day persistent attacker aggregator (hourly)
 ├── config/
-│   └── abuseipdb.key                  # AbuseIPDB APIv2 key (chmod 600, root:root)
+│   ├── abuseipdb.key                    # [Runtime] AbuseIPDB APIv2 key (chmod 600, root:root)
+│   └── logrotate-csf-toolkit.example    # Reference logrotate policy for /var/log/csf-toolkit-archive.log
 ├── data/
 │   ├── archive/
-│   │   ├── master_90d.json            # Rolling 90-day offender database
-│   │   └── quarterly_csf_deny_ready.txt # Ready-to-review CIDR/IP block candidates
+│   │   ├── master_90d.json              # [Runtime] Rolling 90-day offender database
+│   │   └── quarterly_csf_deny_ready.txt # [Runtime] Ready-to-review CIDR/IP block candidates
 │   ├── cache/
-│   │   ├── ipinfo_cache.json          # Local enrichment cache (MaxMind + RBL + AbuseIPDB)
-│   │   └── ipinfo_cache.json.abuseipdb_quota # Daily API rate-limit tracker
+│   │   ├── ipinfo_cache.json            # [Runtime] Local enrichment cache (MaxMind + RBL + AbuseIPDB)
+│   │   └── ipinfo_cache.json.abuseipdb_quota # [Runtime] Daily API rate-limit tracker
 │   └── json/
-│       ├── csf_blocklists_report.json # Blocklist counters, 24h deltas & 30-day hourly history
-│       ├── ports.json                 # Service port descriptions lookup
-│       ├── syslog_history.json        # Historical syslog telemetry metrics
-│       └── syslog_report.json         # Enriched attacker feed for dashboard
-├── logs/                              # Execution & cron diagnostic logs
+│       ├── csf_blocklists_report.json   # [Runtime] Blocklist counters, 24h deltas & 30-day history
+│       ├── ports.json                   # TCP/UDP port descriptions lookup table
+│       ├── syslog_history.json          # [Runtime] 7-day (84-point) historical telemetry metrics
+│       └── syslog_report.json           # [Runtime] Enriched attacker feed for SIEM dashboard
 ├── python/
-│   └── ip_enrich.py                   # MaxMind, 5x RBL & AbuseIPDB enrichment worker
+│   └── ip_enrich.py                     # MaxMind, 5x RBL & AbuseIPDB enrichment worker
 └── web/
-    ├── assets/img/                    # Dashboard icons / country flags
     ├── dashboards/
-    │   ├── csf_blocklists_report.html # Blocklist telemetry dashboard (Chart.js)
-    │   └── syslog_telemetry_report.html # Syslog SIEM dashboard
-    └── templates/                     # Reference Apache .htaccess / Digest Auth templates
+    │   ├── csf_blocklists_report.html   # Blocklist telemetry dashboard (Chart.js)
+    │   └── syslog_telemetry_report.html # Syslog SIEM dashboard (Bootstrap 5 + Chart.js)
+    └── templates/
+        └── htaccess.example             # Reference Apache HTTP Digest Auth & security headers
 ```
 
 ## 2. Module 1: IPset Blocklist Telemetry (`csf_blocklists_report`)
@@ -75,3 +75,77 @@ High-speed, local-first IPv4 & IPv6 threat intelligence worker that enriches att
   * **Zero-API Local GeoIP/ASN:** Loads MaxMind CSV ranges into sorted `bisect` tables (`O(log n)` lookup) once per batch run.
   * **5 DNSBL Zones:** Queries `zen.spamhaus.org` (IPv4 + IPv6 nibble), `bl.spamcop.net`, `psbl.surriel.com`, `bl.blocklist.de`, and `dnsbl.dronebl.org`, filtering out `127.255.255.x` policy errors.
   * **Exact CIDR Bitmask Matching:** Evaluates membership against `/etc/csf/csf.deny` and `/var/lib/csf/csf.block.*` across IPv4 and IPv6 without substring false positives.
+
+
+## 4. Module 3: Multi-Log Telemetry & Threat Engine (`syslog_telemetry_report`)
+
+Parses daily firewall and service logs in a single pass, enriches offending IPs via `ip_enrich.py`, computes per-IP risk scores (`0–100`), and feeds the interactive SIEM dashboard.
+
+* **Script:** `bin/syslog_telemetry_report.sh`
+* **Dashboard & Lookup:** `web/dashboards/syslog_telemetry_report.html` and `data/json/ports.json`
+* **Outputs:** `/opt/csf-toolkit/data/json/syslog_report.json` and `/opt/csf-toolkit/data/json/syslog_history.json` (7-day / 84-point timeline)
+* **Cron Schedule:** Every 2 hours:
+  ```cron
+  0 */2 * * * /opt/csf-toolkit/bin/syslog_telemetry_report.sh
+  ```
+* **Log Sources & Tuning:**
+  * Reads `/var/log/kern.log*`, `/var/log/auth.log`, `/var/log/mail.log`, `/var/log/named/bind.log`, `/var/log/lfd.log`, and vhost error logs.
+  * Define your Apache/Virtualmin error log paths in `APACHE_LOGS` **and** register those exact paths in `/etc/csf/csf.conf` (`CUSTOM1_LOG`–`CUSTOM9_LOG`) so LFD monitors them in real time.
+  * Set your own server IPv4/IPv6 addresses in `EXCLUDE_IPS` (escape dots in IPv4 with `\.` and separate entries with `|`).
+
+
+## 5. Module 4: 90-Day Recidivism Archive (`archive_block_suggestions`)
+
+Aggregates repeat offenders over a rolling 90-day window and produces ready-to-paste `/etc/csf/csf.deny` entries (`| do not delete`) for persistent attackers and `/24` subnets with 3 or more offending IPs.
+
+* **Script:** `bin/archive_block_suggestions.sh`
+* **Outputs & State:**
+  * `/opt/csf-toolkit/data/archive/master_90d.json` (Self-pruning 90-day offender database, `chmod 600`)
+  * `/opt/csf-toolkit/data/archive/quarterly_csf_deny_ready.txt` (Ready-to-review CIDR/IP block candidates, `chmod 600`)
+  * `/opt/csf-toolkit/data/archive/.last_quarterly_mail` (Hidden timestamp state file for the 90-day email alert)
+* **Cron Schedule:** Hourly:
+  ```cron
+  5 * * * * /opt/csf-toolkit/bin/archive_block_suggestions.sh >> /var/log/csf-toolkit-archive.log 2>&1
+  ```
+* **Log Rotation & Notifications:** Copy `config/logrotate-csf-toolkit.example` to `/etc/logrotate.d/csf-toolkit-archive` for weekly rotation (8 compressed archives) and update `ADMIN_EMAIL` inside `bin/archive_block_suggestions.sh`.
+
+
+## 6. Web Exposure & Security (Symlinks + HTTP Digest Auth)
+
+Instead of serving directly from `/opt/csf-toolkit`, expose only the 2 HTML dashboards and 4 JSON feeds via symlinks inside a restricted web folder (e.g., `/home/USER/public_html/your-protected-folder/`):
+
+```bash
+ln -s /opt/csf-toolkit/web/dashboards/csf_blocklists_report.html /home/USER/public_html/your-protected-folder/
+ln -s /opt/csf-toolkit/web/dashboards/syslog_telemetry_report.html /home/USER/public_html/your-protected-folder/
+ln -s /opt/csf-toolkit/data/json/csf_blocklists_report.json /home/USER/public_html/your-protected-folder/
+ln -s /opt/csf-toolkit/data/json/syslog_report.json /home/USER/public_html/your-protected-folder/
+ln -s /opt/csf-toolkit/data/json/syslog_history.json /home/USER/public_html/your-protected-folder/
+ln -s /opt/csf-toolkit/data/json/ports.json /home/USER/public_html/your-protected-folder/
+```
+
+* **Apache Requirements:**
+  * Enable `mod_auth_digest` (`a2enmod auth_digest && systemctl reload apache2`).
+  * Ensure the VirtualHost `<Directory>` block permits `+FollowSymLinks` (otherwise `SymLinksIfOwnerMatch` will block `root`-owned symlinks inside a `USER`-owned directory with `403 Forbidden`).
+  * Copy `web/templates/htaccess.example` to `.htaccess` inside your protected web folder, update `AuthDigestDomain` and `AuthUserFile`, and generate credentials with `htdigest`.
+
+
+## 7. Runtime Logs & State Files (`/var/log`)
+
+The pipeline creates the following operational files automatically during execution:
+
+* `/var/log/csf-toolkit-archive.log` — Hourly execution log from `archive_block_suggestions.sh` (rotated weekly via `logrotate`).
+* `/var/log/csf_counters_start` — Baseline counter snapshot used by `csf_blocklists_report.sh` to detect CSF restarts/reloads.
+* `/var/log/csf_daily_hits.log` — Daily cumulative drop log maintained by `csf_blocklists_report.sh`.
+
+## 8. Prerequisites & Resource Footprint
+
+* **System & Python Packages (Ubuntu 22.04 / 24.04):**
+  ```bash
+  apt install -y jq ipset iptables python3-requests python3-dnspython mailutils
+  ```
+* **External Accounts (Free Tiers Supported):**
+  * **MaxMind GeoLite2:** Required by CSF/LFD (`MM_LICENSE_KEY` in `/etc/csf/csf.conf`) so `/var/lib/csf/Geo/` contains up-to-date ASN and Country CSVs.
+  * **AbuseIPDB APIv2:** Free account (1,000 checks/day) stored in `/opt/csf-toolkit/config/abuseipdb.key` (`chmod 600`, `root:root`).
+* **Lightweight Footprint:**
+  * **Zero Daemon Overhead:** Runs exclusively via scheduled cron jobs (`*/5 * * * *`, `0 */2 * * *`, `5 * * * *`) with `flock`/PID lockfiles preventing overlap.
+  * **Single-Pass Parsing & Local Caching:** Logs are read once per run into `/tmp` (`mktemp -d`), MaxMind CSVs are loaded into memory once per batch (`O(log n)` lookup), and enriched IPs are cached locally for 6–24 hours to minimize DNS/API traffic.
