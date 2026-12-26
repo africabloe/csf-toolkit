@@ -199,3 +199,59 @@ The pipeline creates the following operational files automatically during execut
 * **Lightweight Footprint:**
   * **Zero Daemon Overhead:** Runs exclusively via scheduled cron jobs (`*/5 * * * *`, `0 */2 * * *`, `5 * * * *`) with `flock`/PID lockfiles preventing overlap.
   * **Single-Pass Parsing & Local Caching:** Logs are read once per run into `/tmp` (`mktemp -d`), MaxMind CSVs are loaded into memory once per batch (`O(log n)` lookup), and enriched IPs are cached locally for 6–24 hours to minimize DNS/API traffic.
+
+---
+
+## 9. Dashboard Screenshots
+
+### IPset Blocklists Telemetry (`csf_blocklists_report.html`)
+
+<details>
+<summary><strong>Click to expand Blocklist Dashboard screenshots (7 views)</strong></summary>
+
+#### Overview & KPIs
+![Blocklists Overview](screenshots/blocklists-01-overview.png)
+
+#### Per-List Packet Drops & 24h Deltas
+![Blocklists Breakdown](screenshots/blocklists-02-lists.png)
+
+#### Multi-Day History Chart (7 / 15 / 30 Days)
+![Blocklists History Chart](screenshots/blocklists-03-history.png)
+
+#### Share Distribution Pie
+![Blocklists Distribution Pie](screenshots/blocklists-04-pie.png)
+
+#### Hourly Attack Volume
+![Blocklists Hourly](screenshots/blocklists-05-hourly.png)
+
+#### Daily Summary, Velocity, Efficiency & Health Score
+![Blocklists Daily Summary](screenshots/blocklists-06-daily-summary.png)
+
+#### Monthly Daily & Cumulative Hits
+![Blocklists Monthly](screenshots/blocklists-07-monthly.png)
+
+</details>
+
+---
+
+### Syslog SIEM & Threat Intelligence (`syslog_telemetry_report.html`)
+
+<details>
+<summary><strong>Click to expand Syslog SIEM Dashboard screenshots (5 views)</strong></summary>
+
+#### Overview, Risk Thresholds, 90-Day Archive & Custom Regex Triggers
+![Syslog Overview](screenshots/syslog-01-overview.png)
+
+#### Top Targeted Ports & Activity Timeline
+![Syslog Top Ports](screenshots/syslog-02-ports.png)
+
+#### Unified Top Offenders Table (MaxMind, RBL, AbuseIPDB & Risk Score)
+![Syslog Top IPs](screenshots/syslog-03-top-ips.png)
+
+#### External Lookup Toolbar & `/24` Block Suggestions
+![Syslog Block Suggestions](screenshots/syslog-04-suggestions.png)
+
+#### 7-Day Trends, Country/ASN Distribution & CSF Rule Generator
+![Syslog Trends & Rules](screenshots/syslog-05-trends-rules.png)
+
+</details>
