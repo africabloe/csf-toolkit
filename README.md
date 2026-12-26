@@ -65,6 +65,17 @@ Each module is self-contained. Use only what you need for your server.
 
 ---
 
+## Telemetry & SIEM Previews (`03-telemetry-siem`)
+
+Live production dashboards included in the [03-telemetry-siem](./03-telemetry-siem/) module *(see the module's [README](./03-telemetry-siem/README.md#9-dashboard-screenshots) for all 12 dashboard views)*:
+
+| IPset Blocklist Telemetry | Syslog SIEM & Threat Intelligence |
+| :---: | :---: |
+| [![CSF Blocklists Dashboard](./03-telemetry-siem/screenshots/CSF-Firewall-Report-Overview.png)](./03-telemetry-siem/) | [![Syslog SIEM Dashboard](./03-telemetry-siem/screenshots/Syslog-Firewall-Report-Top-Overview.png)](./03-telemetry-siem/) |
+| *Real-time netfilter drop counters, 24h velocity & 30-day history* | *Multi-log threat scoring, MaxMind/RBL/AbuseIPDB & custom regex hits* |
+
+---
+
 ## Quick Start
 
 1. Browse into the module folder you need above.
