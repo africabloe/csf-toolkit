@@ -57,3 +57,21 @@ Tracks packet drops across all active CSF `ipset` blocklists (`bl_*` and `bl_6_*
   * Dynamically discovers all active `bl_*` / `bl_6_*` sets and extracts source URLs directly from `/etc/csf/csf.blocklists`.
   * Detects CSF restarts and list reloads automatically, preserving true cumulative lifetime hit counts across counter resets.
   * Maintains a 720-hour (30-day) sliding hourly history window (`ARG_MAX`-safe via `printf | jq`) to compute 24h rolling deltas, attack velocity, momentum, and list health/efficiency scores.
+
+## 3. Module 2: Threat Intelligence Enrichment Engine (`ip_enrich.py`)
+
+High-speed, local-first IPv4 & IPv6 threat intelligence worker that enriches attacking IPs using local MaxMind GeoLite2 CSVs, 5 DNS RBL zones via local recursive BIND (`127.0.0.1`), CSF blocklist/deny bitmask checks, and AbuseIPDB APIv2 with strict daily quota enforcement.
+
+* **Script:** `python/ip_enrich.py`
+* **Cache & State Files:**
+  * `/opt/csf-toolkit/data/cache/ipinfo_cache.json` (Enriched IP records with adaptive TTLs: 24h normal, 6h high-abuse/error)
+  * `/opt/csf-toolkit/data/cache/ipinfo_cache.json.abuseipdb_quota` (Daily API rate-limit counter with safety buffer)
+* **Dependencies & Local Data:**
+  * Python packages: `python3-requests`, `python3-dnspython`
+  * Local MaxMind GeoLite2 CSVs in `/var/lib/csf/Geo/` (`GeoLite2-ASN-Blocks-IPv4/IPv6.csv`, `GeoLite2-Country-Blocks-IPv4/IPv6.csv`, `GeoLite2-Country-Locations-en.csv`)
+  * Local recursive DNS resolver on `127.0.0.1` (without public forwarders, ensuring valid Spamhaus DNSBL responses)
+  * AbuseIPDB APIv2 key stored in `/opt/csf-toolkit/config/abuseipdb.key` (`chmod 600`, `root:root`)
+* **Key Features:**
+  * **Zero-API Local GeoIP/ASN:** Loads MaxMind CSV ranges into sorted `bisect` tables (`O(log n)` lookup) once per batch run.
+  * **5 DNSBL Zones:** Queries `zen.spamhaus.org` (IPv4 + IPv6 nibble), `bl.spamcop.net`, `https://surriel.com`, `bl.blocklist.de`, and `dnsbl.dronebl.org`, filtering out `127.255.255.x` policy errors.
+  * **Exact CIDR Bitmask Matching:** Evaluates membership against `/etc/csf/csf.deny` and `/var/lib/csf/csf.block.*` across IPv4 and IPv6 without substring false positives.
