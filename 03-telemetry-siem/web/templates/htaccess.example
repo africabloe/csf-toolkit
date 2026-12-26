@@ -4,8 +4,6 @@
 # Place this file inside your web-accessible dashboard directory
 # (e.g., /home/USER/public_html/your-protected-folder/.htaccess) alongside the symlinks
 # pointing to /opt/csf-toolkit/web/dashboards/*.html and /opt/csf-toolkit/data/json/*.json.
-#   cp /opt/csf-toolkit/web/templates/htaccess.example /home/USER/public_html/your-protected-folder/.htaccess
-#   chown USER:USER /home/USER/public_html/your-protected-folder/.htaccess && chmod 644 /home/USER/public_html/your-protected-folder/.htaccess
 #
 # Generate Digest credentials (realm MUST match AuthName below):
 #   htdigest -c /home/USER/.htdigest "CSF Telemetry" USERNAME
