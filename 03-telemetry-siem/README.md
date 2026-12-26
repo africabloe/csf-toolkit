@@ -6,6 +6,45 @@ Production-tested **IPset blocklist counter tracker**, **multi-source threat int
 >
 > **Server-Specific Tuning Notice:** Thresholds, risk weights, port scores, cron intervals, and retention windows in these scripts are calibrated for a specific production server profile. You **must** review and adapt these values to match your own traffic volume, hardware resources, and security policy before deploying.
 
+---
+
+## Files in This Module
+
+| Repository File | Target Path on Server | Purpose |
+| :--- | :--- | :--- |
+| **`bin/csf_blocklists_report.sh`** | `/opt/csf-toolkit/bin/csf_blocklists_report.sh` | IPset & Netfilter packet drop counter tracker (every 5m) |
+| **`bin/syslog_telemetry_report.sh`** | `/opt/csf-toolkit/bin/syslog_telemetry_report.sh` | Multi-log parser & per-IP threat scoring engine (every 2h) |
+| **`bin/archive_block_suggestions.sh`** | `/opt/csf-toolkit/bin/archive_block_suggestions.sh` | Rolling 90-day persistent attacker aggregator (hourly) |
+| **`python/ip_enrich.py`** | `/opt/csf-toolkit/python/ip_enrich.py` | Local MaxMind GeoLite2, 5x DNS RBL & AbuseIPDB enrichment worker |
+| **`data/json/ports.json`** | `/opt/csf-toolkit/data/json/ports.json` | TCP/UDP service port descriptions lookup table |
+| **`web/dashboards/csf_blocklists_report.html`** | `/opt/csf-toolkit/web/dashboards/csf_blocklists_report.html` | Interactive IPset blocklist telemetry dashboard |
+| **`web/dashboards/syslog_telemetry_report.html`** | `/opt/csf-toolkit/web/dashboards/syslog_telemetry_report.html` | Interactive multi-log SIEM & threat scoring dashboard |
+| **`web/templates/htaccess.example`** | `/home/USER/public_html/your-protected-folder/.htaccess` | Apache HTTP Digest Auth, symlink & security headers template |
+| **`config/logrotate-csf-toolkit.example`** | `/etc/logrotate.d/csf-toolkit-archive` | Weekly log rotation policy for `/var/log/csf-toolkit-archive.log` |
+
+---
+
+## Ubuntu / Virtualmin Log Paths (`csf.conf`)
+
+Ensure your `/etc/csf/csf.conf` defines the standard Ubuntu service logs, your vhost error logs (`CUSTOM1_LOG`–`CUSTOM9_LOG`), and a valid MaxMind license key so LFD and the telemetry scripts read from identical sources:
+
+```ini
+IPTABLES_LOG = "/var/log/kern.log"
+SMTPAUTH_LOG = "/var/log/auth.log"
+POP3D_LOG = "/var/log/mail.log"
+IMAPD_LOG = "/var/log/mail.log"
+BIND_LOG = "/var/log/named/bind.log"
+
+# Register your Apache / Virtualmin vhost error logs for real-time LFD monitoring
+CUSTOM1_LOG = "/var/log/virtualmin/your_website_1.com_error_log"
+CUSTOM2_LOG = "/var/log/virtualmin/your_website_2.com_error_log"
+
+# Required for automatic MaxMind GeoLite2 CSV downloads into /var/lib/csf/Geo/
+MM_LICENSE_KEY = "YOUR_MAXMIND_LICENSE_KEY"
+```
+
+---
+
 ## 1. Architecture & Directory Layout (`/opt/csf-toolkit`)
 
 The pipeline runs centrally from `/opt/csf-toolkit` under `root` ownership, writes state and telemetry to atomic JSON files, and exposes only the static dashboards and JSON feeds via symlinks to a web-accessible directory protected by HTTP Digest Authentication.
@@ -41,6 +80,8 @@ The pipeline runs centrally from `/opt/csf-toolkit` under `root` ownership, writ
         └── htaccess.example             # Reference Apache HTTP Digest Auth & security headers
 ```
 
+---
+
 ## 2. Module 1: IPset Blocklist Telemetry (`csf_blocklists_report`)
 
 Tracks packet drops across all active CSF `ipset` blocklists (`bl_*` and `bl_6_*`) directly from `iptables-save -c` / `ip6tables-save -c` counters without parsing firewall logs.
@@ -57,6 +98,8 @@ Tracks packet drops across all active CSF `ipset` blocklists (`bl_*` and `bl_6_*
   * Dynamically discovers all active `bl_*` / `bl_6_*` sets and extracts source URLs directly from `/etc/csf/csf.blocklists`.
   * Detects CSF restarts and list reloads automatically, preserving true cumulative lifetime hit counts across counter resets.
   * Maintains a 720-hour (30-day) sliding hourly history window (`ARG_MAX`-safe via `printf | jq`) to compute 24h rolling deltas, attack velocity, momentum, and list health/efficiency scores.
+
+---
 
 ## 3. Module 2: Threat Intelligence Enrichment Engine (`ip_enrich.py`)
 
@@ -76,6 +119,7 @@ High-speed, local-first IPv4 & IPv6 threat intelligence worker that enriches att
   * **5 DNSBL Zones:** Queries `zen.spamhaus.org` (IPv4 + IPv6 nibble), `bl.spamcop.net`, `psbl.surriel.com`, `bl.blocklist.de`, and `dnsbl.dronebl.org`, filtering out `127.255.255.x` policy errors.
   * **Exact CIDR Bitmask Matching:** Evaluates membership against `/etc/csf/csf.deny` and `/var/lib/csf/csf.block.*` across IPv4 and IPv6 without substring false positives.
 
+---
 
 ## 4. Module 3: Multi-Log Telemetry & Threat Engine (`syslog_telemetry_report`)
 
@@ -94,6 +138,8 @@ Parses daily firewall and service logs in a single pass, enriches offending IPs 
   * Set your own server IPv4/IPv6 addresses in `EXCLUDE_IPS` (escape dots in IPv4 with `\.` and separate entries with `|`).
 * **Custom Regex Integration (`01-custom-regex`):** Parses `/var/log/lfd.log` triggers and highlights custom rule tags (`honeypot_probe`, `apache_bad_bot`, `port_probe`, `masscan_detect`, `zmap_detect`, `hidden_ssh_probe`, `mysaslmatch`, etc.) from [`01-custom-regex`](../01-custom-regex/) directly in the dashboard and per-IP risk scoring.
 
+---
+
 ## 5. Module 4: 90-Day Recidivism Archive (`archive_block_suggestions`)
 
 Aggregates repeat offenders over a rolling 90-day window and produces ready-to-paste `/etc/csf/csf.deny` entries (`| do not delete`) for persistent attackers and `/24` subnets with 3 or more offending IPs.
@@ -109,6 +155,7 @@ Aggregates repeat offenders over a rolling 90-day window and produces ready-to-p
   ```
 * **Log Rotation & Notifications:** Copy `config/logrotate-csf-toolkit.example` to `/etc/logrotate.d/csf-toolkit-archive` for weekly rotation (8 compressed archives) and update `ADMIN_EMAIL` inside `bin/archive_block_suggestions.sh`.
 
+---
 
 ## 6. Web Exposure & Security (Symlinks + HTTP Digest Auth)
 
@@ -128,6 +175,7 @@ ln -s /opt/csf-toolkit/data/json/ports.json /home/USER/public_html/your-protecte
   * Ensure the VirtualHost `<Directory>` block permits `+FollowSymLinks` (otherwise `SymLinksIfOwnerMatch` will block `root`-owned symlinks inside a `USER`-owned directory with `403 Forbidden`).
   * Copy `web/templates/htaccess.example` to `.htaccess` inside your protected web folder, update `AuthDigestDomain` and `AuthUserFile`, and generate credentials with `htdigest`.
 
+---
 
 ## 7. Runtime Logs & State Files (`/var/log`)
 
@@ -136,6 +184,8 @@ The pipeline creates the following operational files automatically during execut
 * `/var/log/csf-toolkit-archive.log` — Hourly execution log from `archive_block_suggestions.sh` (rotated weekly via `logrotate`).
 * `/var/log/csf_counters_start` — Baseline counter snapshot used by `csf_blocklists_report.sh` to detect CSF restarts/reloads.
 * `/var/log/csf_daily_hits.log` — Daily cumulative drop log maintained by `csf_blocklists_report.sh`.
+
+---
 
 ## 8. Prerequisites & Resource Footprint
 
