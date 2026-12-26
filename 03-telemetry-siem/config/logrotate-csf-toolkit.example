@@ -1,0 +1,16 @@
+# ==============================================================================
+# CSF Toolkit — Logrotate Configuration Template
+#
+# Copy to /etc/logrotate.d/csf-toolkit-archive to rotate the 90-day archive
+# cron output log weekly while keeping 8 compressed archives (~2 months).
+# ==============================================================================
+
+/var/log/csf-toolkit-archive.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 root root
+}
