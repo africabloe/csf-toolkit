@@ -92,7 +92,7 @@ Parses daily firewall and service logs in a single pass, enriches offending IPs 
   * Reads `/var/log/kern.log*`, `/var/log/auth.log`, `/var/log/mail.log`, `/var/log/named/bind.log`, `/var/log/lfd.log`, and vhost error logs.
   * Define your Apache/Virtualmin error log paths in `APACHE_LOGS` **and** register those exact paths in `/etc/csf/csf.conf` (`CUSTOM1_LOG`–`CUSTOM9_LOG`) so LFD monitors them in real time.
   * Set your own server IPv4/IPv6 addresses in `EXCLUDE_IPS` (escape dots in IPv4 with `\.` and separate entries with `|`).
-
+* **Custom Regex Integration (`01-custom-regex`):** Parses `/var/log/lfd.log` triggers and highlights custom rule tags (`honeypot_probe`, `apache_bad_bot`, `port_probe`, `masscan_detect`, `zmap_detect`, `hidden_ssh_probe`, `mysaslmatch`, etc.) from [`01-custom-regex`](../01-custom-regex/) directly in the dashboard and per-IP risk scoring.
 
 ## 5. Module 4: 90-Day Recidivism Archive (`archive_block_suggestions`)
 
