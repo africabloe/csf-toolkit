@@ -24,6 +24,7 @@ CSF Toolkit is developed and continuously tested on a live, actively maintained 
 - ClamAV
 - Lynis
 - OpenSCAP
+- MaxMind GeoLite2 & AbuseIPDB APIv2
 
 **Web & Databases:**
 - Apache
@@ -60,7 +61,7 @@ Each module is self-contained. Use only what you need for your server.
 | :--- | :--- | :--- |
 | **[`01-custom-regex/`](./01-custom-regex)** | 13 custom LFD Perl regex rules (SSH/Admin & TCP probes, Masscan/ZMap, Apache bots, Postfix SASL/TLS, Dovecot, BIND DNS) + temporary Stealth Mode shield. | Ready |
 | **[`02-vpn-hardening/`](./02-vpn-hardening)** | Complete WireGuard & OpenVPN firewall rules (IPv4 & IPv6) and `iptables-nft` NAT execution-order fix for Ubuntu 24.04. | Ready |
-| **[`03-telemetry-siem/`](./03-telemetry-siem)** | Automated IPset blocklist counter tracker, AbuseIPDB/IPinfo enrichment pipeline, 90-day attacker archive, and HTML dashboards. | Coming Soon |
+| **[`03-telemetry-siem/`](./03-telemetry-siem)** | IPset blocklist counter tracker, local MaxMind GeoLite2 + 5x DNS RBL + AbuseIPDB enrichment pipeline, 90-day recidivism archive, and HTML/JS dashboards. | Ready |
 
 ---
 
