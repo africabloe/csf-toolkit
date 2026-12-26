@@ -1,0 +1,32 @@
+# ==============================================================================
+# CSF Toolkit — Apache Security & HTTP Digest Auth Template (.htaccess)
+#
+# Place this file inside your web-accessible dashboard directory
+# (e.g., /home/USER/public_html/your-protected-folder/.htaccess) alongside the symlinks
+# pointing to /opt/csf-toolkit/web/dashboards/*.html and /opt/csf-toolkit/data/json/*.json.
+#
+# Generate Digest credentials (realm MUST match AuthName below):
+#   htdigest -c /home/USER/.htdigest "CSF Telemetry" USERNAME
+#   chown USER:USER /home/USER/.htdigest && chmod 640 /home/USER/.htdigest
+# ==============================================================================
+
+Options -Indexes +FollowSymLinks
+
+### BEGIN DIGEST BLOCK
+AuthType Digest
+AuthName "CSF Telemetry"
+AuthDigestDomain /your-protected-folder/
+AuthUserFile /home/USER/.htdigest
+Require user USERNAME
+Satisfy All
+### END DIGEST BLOCK
+
+# Prevent search engine indexing or archiving of telemetry reports
+<FilesMatch "\.(html|json)$">
+    Header set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+</FilesMatch>
+
+# Security hardening headers
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "same-origin"
+Header always set X-Frame-Options "SAMEORIGIN"
