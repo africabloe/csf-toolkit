@@ -73,5 +73,5 @@ High-speed, local-first IPv4 & IPv6 threat intelligence worker that enriches att
   * AbuseIPDB APIv2 key stored in `/opt/csf-toolkit/config/abuseipdb.key` (`chmod 600`, `root:root`)
 * **Key Features:**
   * **Zero-API Local GeoIP/ASN:** Loads MaxMind CSV ranges into sorted `bisect` tables (`O(log n)` lookup) once per batch run.
-  * **5 DNSBL Zones:** Queries `zen.spamhaus.org` (IPv4 + IPv6 nibble), `bl.spamcop.net`, `https://surriel.com`, `bl.blocklist.de`, and `dnsbl.dronebl.org`, filtering out `127.255.255.x` policy errors.
+  * **5 DNSBL Zones:** Queries `zen.spamhaus.org` (IPv4 + IPv6 nibble), `bl.spamcop.net`, `psbl.surriel.com`, `bl.blocklist.de`, and `dnsbl.dronebl.org`, filtering out `127.255.255.x` policy errors.
   * **Exact CIDR Bitmask Matching:** Evaluates membership against `/etc/csf/csf.deny` and `/var/lib/csf/csf.block.*` across IPv4 and IPv6 without substring false positives.
