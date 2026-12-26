@@ -177,13 +177,13 @@ ln -s /opt/csf-toolkit/data/json/ports.json /home/USER/public_html/your-protecte
 
 ---
 
-## 7. Runtime Logs & State Files (`/var/log`)
+## 7. Runtime Logs & Optional State Files (`/var/log`)
 
-The pipeline creates the following operational files automatically during execution:
-
-* `/var/log/csf-toolkit-archive.log` — Hourly execution log from `archive_block_suggestions.sh` (rotated weekly via `logrotate`).
-* `/var/log/csf_counters_start` — Baseline counter snapshot used by `csf_blocklists_report.sh` to detect CSF restarts/reloads.
-* `/var/log/csf_daily_hits.log` — Daily cumulative drop log maintained by `csf_blocklists_report.sh`.
+* `/var/log/csf-toolkit-archive.log` — Hourly execution log automatically created by `archive_block_suggestions.sh` (rotated weekly via `logrotate`).
+* `/var/log/csf_counters_start` *(Optional)* — Persistent start timestamp read by `csf_blocklists_report.sh` so the lifetime uptime clock does not fall back to `uptime -s` after a server reboot:
+  ```bash
+  date '+%Y-%m-%d %H:%M:%S' > /var/log/csf_counters_start
+  ```
 
 ---
 
