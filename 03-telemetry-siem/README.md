@@ -210,25 +210,25 @@ The pipeline creates the following operational files automatically during execut
 <summary><strong>Click to expand Blocklist Dashboard screenshots (7 views)</strong></summary>
 
 #### Overview & KPIs
-![Blocklists Overview](screenshots/blocklists-01-overview.png)
+<img src="screenshots/CSF-Firewall-Report-Overview.png" alt="Blocklists Overview">
 
 #### Per-List Packet Drops & 24h Deltas
-![Blocklists Breakdown](screenshots/blocklists-02-lists.png)
+<img src="screenshots/CSF-Firewall-Report-Overview-2.png" alt="Blocklists Breakdown">
 
 #### Multi-Day History Chart (7 / 15 / 30 Days)
-![Blocklists History Chart](screenshots/blocklists-03-history.png)
+<img src="screenshots/CSF-Firewall-Report-History-Chart.png" alt="Blocklists History Chart">
 
 #### Share Distribution Pie
-![Blocklists Distribution Pie](screenshots/blocklists-04-pie.png)
+<img src="screenshots/CSF-Firewall-Report-Distribution-Pie.png" alt="Blocklists Distribution Pie">
 
 #### Hourly Attack Volume
-![Blocklists Hourly](screenshots/blocklists-05-hourly.png)
+<img src="screenshots/CSF-Firewall-Report-Hourly.png" alt="Blocklists Hourly">
 
 #### Daily Summary, Velocity, Efficiency & Health Score
-![Blocklists Daily Summary](screenshots/blocklists-06-daily-summary.png)
+<img src="screenshots/CSF-Firewall-Report-Daily-Summary.png" alt="Blocklists Daily Summary">
 
 #### Monthly Daily & Cumulative Hits
-![Blocklists Monthly](screenshots/blocklists-07-monthly.png)
+<img src="screenshots/CSF-Firewall-Report-Monthly.png" alt="Blocklists Monthly">
 
 </details>
 
@@ -240,18 +240,19 @@ The pipeline creates the following operational files automatically during execut
 <summary><strong>Click to expand Syslog SIEM Dashboard screenshots (5 views)</strong></summary>
 
 #### Overview, Risk Thresholds, 90-Day Archive & Custom Regex Triggers
-![Syslog Overview](screenshots/syslog-01-overview.png)
+<img src="screenshots/Syslog-Firewall-Report-Top-Overview.png" alt="Syslog Overview">
 
 #### Top Targeted Ports & Activity Timeline
-![Syslog Top Ports](screenshots/syslog-02-ports.png)
+<img src="screenshots/Syslog-Firewall-Report-Port-Activity.png" alt="Syslog Top Ports">
 
 #### Unified Top Offenders Table (MaxMind, RBL, AbuseIPDB & Risk Score)
-![Syslog Top IPs](screenshots/syslog-03-top-ips.png)
+<img src="screenshots/Syslog-Firewall-Report-Top-IPs-(Unified).png" alt="Syslog Top IPs">
 
 #### External Lookup Toolbar & `/24` Block Suggestions
-![Syslog Block Suggestions](screenshots/syslog-04-suggestions.png)
+<img src="screenshots/Syslog-Firewall-Report-Block-Suggestions.png" alt="Syslog Block Suggestions">
 
 #### 7-Day Trends, Country/ASN Distribution & CSF Rule Generator
-![Syslog Trends & Rules](screenshots/syslog-05-trends-rules.png)
+<img src="screenshots/Syslog-Firewall-Report-Trends-Firewall-Rule-CSF-Generator.png" alt="Syslog Trends and Rules">
 
 </details>
+
