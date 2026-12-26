@@ -180,9 +180,9 @@ ln -s /opt/csf-toolkit/data/json/ports.json /home/USER/public_html/your-protecte
 ## 7. Runtime Logs & Optional State Files (`/var/log`)
 
 * `/var/log/csf-toolkit-archive.log` — Hourly execution log automatically created by `archive_block_suggestions.sh` (rotated weekly via `logrotate`).
-* `/var/log/csf_counters_start` *(Optional)* — Persistent start timestamp read by `csf_blocklists_report.sh` so the lifetime uptime clock does not fall back to `uptime -s` after a server reboot:
+* `/var/log/csf_counters_start` *(Optional — Recommended)* — Persistent start timestamp read by `csf_blocklists_report.sh` (any `date -d`-compatible string, such as ISO-8601). Because cumulative lifetime hit counts persist across reboots inside `csf_blocklists_report.json`, omitting this file causes the elapsed duration to fall back to `uptime -s` after a server reboot—inflating the dashboard's **Average per Day** and **Projected This Month** calculations. Initialize it once manually when deploying:
   ```bash
-  date '+%Y-%m-%d %H:%M:%S' > /var/log/csf_counters_start
+  date -Iseconds > /var/log/csf_counters_start
   ```
 
 ---
