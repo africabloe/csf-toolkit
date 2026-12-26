@@ -71,7 +71,7 @@ Live production dashboards included in the [03-telemetry-siem](./03-telemetry-si
 
 | IPset Blocklist Telemetry | Syslog SIEM & Threat Intelligence |
 | :---: | :---: |
-| [![CSF Blocklists Dashboard](./03-telemetry-siem/screenshots/CSF-Firewall-Report-Overview.png)](./03-telemetry-siem/) | [![Syslog SIEM Dashboard](./03-telemetry-siem/screenshots/Syslog-Firewall-Report-Top-Overview.png)](./03-telemetry-siem/) |
+| ![CSF Blocklists Dashboard](./03-telemetry-siem/screenshots/CSF-Firewall-Report-Overview.png) | ![Syslog SIEM Dashboard](./03-telemetry-siem/screenshots/Syslog-Firewall-Report-Top-Overview.png) |
 | *Real-time netfilter drop counters, 24h velocity & 30-day history* | *Multi-log threat scoring, MaxMind/RBL/AbuseIPDB & custom regex hits* |
 
 ---
