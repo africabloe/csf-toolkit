@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Syslog Firewall Report</title>
+
+<!-- Prevention of Caching & Indexing -->
+<meta http-equiv="cache-control" content="max-age=0" />
+<meta http-equiv="cache-control" content="no-cache" />
+<meta http-equiv="expires" content="0" />
+<meta http-equiv="expires" content="Tue, 01 Jan 1980 1:00:00 GMT" />
+<meta http-equiv="pragma" content="no-cache" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="robots" content="noarchive" />
+
+<!-- Bootstrap 5 CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha512-2bBQCjcnw658Lho4nlXJcc6WkV/UxpE/sAokbXPxQNGqmNdQrWqtw26Ns9kFF/yG792pKR1Sx8/Y1Lf1XN4GKA==" crossorigin="anonymous">
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" integrity="sha512-SfTiTlX6kk+qitfevl/7LibUOeJWlt9rbyDn92a1DqWOw9vWG2MFoays0sgObmWazO5BQPiFucnnEAjpAB+/Sw==" crossorigin="anonymous">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js" integrity="sha512-pnU17Y0qR5fo5oyWmlxHg/7wlUhRfnsjjuDmPzWm4e4xowQ/dj/soMhdcbaJLOWE068+EDY1wpMwtvU0dPZtdQ==" crossorigin="anonymous"></script>
+
+<style>
+:root {
+  --bg: #0d1117;
+  --text: #e6edf3;
+  --card: #161b22;
+  --border: #30363d;
+  --table-bg: #0d1117;
+  --table-stripe: #161b22;
+  --table-hover: #1c2128;
+  --alert-bg: #2d0000;
+  --alert-border: #ff4d4d;
+  --alert-text: #ff9999;
+  --btn-primary-bg: #238636;
+  --btn-primary-bg-hover: #2ea043;
+  --btn-secondary-bg: #30363d;
+  --btn-secondary-bg-hover: #3c444d;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  background: var(--card);
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.table-dark {
+  --bs-table-bg: var(--table-bg);
+  --bs-table-striped-bg: var(--table-stripe);
+  --bs-table-hover-bg: var(--table-hover);
+  color: var(--text);
+}
+
+.table th, .table td {
+  padding: 6px;
+  font-size: 13px;
+}
+
+.alert-custom {
+  background-color: var(--alert-bg);
+  border: 1px solid var(--alert-border);
+  color: var(--alert-text);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.btn-custom {
+  background-color: var(--btn-primary-bg);
+  border: none;
+  color: white;
+}
+.btn-custom:hover {
+  background-color: var(--btn-primary-bg-hover);
+}
+.btn-secondary-custom {
+  background-color: var(--btn-secondary-bg);
+  border: none;
+  color: var(--text);
+}
+.btn-secondary-custom:hover {
+  background-color: var(--btn-secondary-bg-hover);
+}
+
+.small-list li {
+  margin-bottom: 2px;
+}
+
+@keyframes flashRed {
+  0% { background-color: #300; }
+  50% { background-color: #900; }
+  100% { background-color: #300; }
+}
+
+.flash-alert {
+  animation: flashRed 1s ease-in-out 5;
+}
+div.card.p-3 a.btn{margin:15px 1px 1px 1px;
+}}
+</style>
+
+</head>
+<body>
+
+<div class="topbar d-flex justify-content-between align-items-center">
+  <h4 class="m-0"><i class="fa fa-shield"></i> Syslog Firewall Report</h4>
+  <div>
+    <button class="btn btn-custom btn-sm" onclick="manualRefresh()">
+      <i class="fa fa-refresh"></i> Refresh
+    </button>
+  </div>
+</div>
+
+<div class="container-fluid mt-3">
+
+<div id="alert_box"></div>
+
+<!-- Risk Settings -->
+<div class="card p-3 mb-3">
+  <h5><i class="fa fa-sliders"></i> Risk Settings</h5>
+  <div class="row">
+    <div class="col">
+      <label class="form-label form-label-sm">High Risk ≥</label>
+      <input id="thr_high" type="number" class="form-control form-control-sm" value="80">
+    </div>
+    <div class="col">
+      <label class="form-label form-label-sm">Medium Risk ≥</label>
+      <input id="thr_med" type="number" class="form-control form-control-sm" value="50">
+    </div>
+    <div class="col">
+      <label class="form-label form-label-sm">Auto‑ban ≥</label>
+      <input id="thr_ban" type="number" class="form-control form-control-sm" value="85">
+    </div>
+  </div>
+</div>
+
+<!-- GRID 1 — Severity — Overview — Quick glance -->
+<div class="grid">
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-exclamation-circle"></i> Severity</h5>
+    <p id="severity" class="fs-5 mb-0"></p>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-info-circle"></i> Overview</h5>
+    <ul class="small small-list">
+      <li>TCP_IN: <span id="tcp_in"></span></li>
+      <li>TCP6IN: <span id="tcp6_in"></span></li>
+      <li>UDP_IN: <span id="udp_in"></span></li>
+      <li>UDP6IN: <span id="udp6_in"></span></li>
+      <li>Trend (today): <span id="trend"></span></li>
+    </ul>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-line-chart"></i> Quick glance</h5>
+    <ul class="small small-list">
+      <li>Blocked events (today): <span id="trend_quick"></span></li>
+      <li>Severity level: <span id="severity_quick"></span></li>
+      <li>Scan alert: <span id="scan_quick"></span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- GRID 2 — 90-Day Archive — Mail / TLS — LFD Bans -->
+<div class="grid">
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-archive"></i> 90-Day Archive</h5>
+    <ul class="small small-list">
+      <li>Tracked IPs (90d): <span id="arch_tracked"></span></li>
+      <li>Ready for csf.deny: <span id="arch_ready"></span></li>
+    </ul>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-envelope"></i> Mail / TLS</h5>
+    <ul class="small small-list">
+      <li>TLS errors: <span id="tls_errors"></span></li>
+      <li>SMTP attempts: <span id="smtp_attempts"></span></li>
+      <li>SASL auth failures: <span id="smtp_auth_failures"></span></li>
+      <li>Rate limit hits: <span id="smtp_rate_limit"></span></li>
+    </ul>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-shield"></i> LFD Bans &amp; Custom Regex</h5>
+    <ul class="small small-list">
+      <li>Total bans today: <span id="lfd-bans" style="color:var(--red);font-weight:700">0</span></li>
+    </ul>
+    <div id="lfd-rules-wrap" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- GRID 3 — Auth / Dovecot — DNS / BIND — Apache Errors -->
+<div class="grid">
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-user-secret"></i> Auth / Dovecot</h5>
+    <ul class="small small-list">
+      <li>Dovecot failures: <span id="dovecot_failures"></span></li>
+    </ul>
+    <table class="table table-dark table-striped table-hover mb-0 mt-2" id="dovecot_brute_table_wrap" style="display:none">
+      <thead><tr><th>IP</th><th>Attempts</th></tr></thead>
+      <tbody id="dovecot_brute_table"></tbody>
+    </table>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-sitemap"></i> DNS / BIND</h5>
+    <ul class="small small-list">
+      <li>Query denied: <span id="bind_denied"></span></li>
+      <li>Zone transfer attempts: <span id="bind_zone_xfr"></span></li>
+      <li>Lame servers: <span id="bind_lame"></span></li>
+    </ul>
+    <table class="table table-dark table-striped table-hover mb-0 mt-2" id="bind_axfr_table_wrap" style="display:none">
+      <thead><tr><th>IP</th><th>Attempts</th></tr></thead>
+      <tbody id="bind_axfr_table"></tbody>
+    </table>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-globe"></i> Apache Errors</h5>
+    <ul class="small small-list">
+      <li>PHP-FPM errors: <span id="apache_fpm"></span></li>
+      <li>AuthZ denied: <span id="apache_authz"></span></li>
+      <li>SSL errors: <span id="apache_ssl"></span></li>
+      <li>Invalid method: <span id="apache_invalid"></span></li>
+    </ul>
+    <table class="table table-dark table-striped table-hover mb-0 mt-2" id="apache_attack_table_wrap" style="display:none">
+      <thead><tr><th>IP</th><th>Hits</th></tr></thead>
+      <tbody id="apache_attack_table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- GRID 4 — Brute‑Force Attempts — Port Spikes - SMTP Brute‑Force IPs -->
+<div class="grid">
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-bolt"></i> Brute‑Force Attempts</h5>
+    <table class="table table-dark table-striped table-hover mb-0">
+      <thead><tr><th>IP</th><th>Hits</th></tr></thead>
+      <tbody id="bruteforce_table"></tbody>
+    </table>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-fire"></i> Port Spikes</h5>
+    <table class="table table-dark table-striped table-hover mb-0">
+      <thead><tr><th>Port</th><th>Hits</th></tr></thead>
+      <tbody id="spikes_table"></tbody>
+    </table>
+  </div>
+  
+   <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-at"></i> SMTP Brute‑Force IPs</h5>
+    <table class="table table-dark table-striped table-hover mb-0">
+      <thead><tr><th>IP</th><th>Attempts</th></tr></thead>
+      <tbody id="smtp_brute_table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- GRID 5 — Top Ports — Port Activity -->
+<div class="grid">
+
+  <!-- LEFT: Top Ports Table -->
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-plug"></i> <a target=_blank href="https://en.wikipedia.org/wiki/List_of_TCP_and_UDP_port_numbers">Top Ports</a></h5>
+    <table class="table table-dark table-striped table-hover mb-2">
+      <thead>
+        <tr>
+          <th>Port</th>
+          <th>Hits</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody id="ports_table"></tbody>
+    </table>
+  </div>
+
+  <!-- RIGHT: Top Ports Charts -->
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-bar-chart"></i> Port Activity</h5>
+
+    <div style="height: 220px;">
+      <canvas id="portsChart"></canvas>
+    </div>
+
+    <div style="height: 80px; margin-top: 10px;">
+      <canvas id="heatmapChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- GRID 6 — Top IPs (Unified) -->
+<div class="grid">
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-globe"></i> Top IPs (Unified)</h5>
+
+    <div style="overflow-x:auto; white-space:nowrap;">
+      <table class="table table-dark table-striped table-hover mb-2">
+        <thead>
+          <tr>
+            <th>IP</th>
+            <th>Hits</th>
+            <th>Country</th>
+            <th>Org</th>
+            <th>ASN</th>
+            <th>Ports</th>
+            <th>Unique Ports</th>
+            <th>RBL</th>
+            <th>Abuse</th>
+            <th>Risk</th>
+            <th>Threat</th>
+          </tr>
+        </thead>
+        <tbody id="ip_enriched_table"></tbody>
+      </table>
+    </div>
+	<div class=text-center>
+	 <p><br>
+		<a rel="external nofollow noopener noreferrer" title="RIPEstat" class="btn btn-light" target=_blank href="https://stat.ripe.net/" role="button">RIPEstat</a>
+		<a rel="external nofollow noopener noreferrer" title="Google Public DNS" class="btn btn-secondary" target=_blank href="https://dns.google/" role="button">Google Public DNS</a>
+		<a rel="external nofollow noopener noreferrer" title="DNS Checker" class="btn btn-primary" target=_blank href="https://dnschecker.org/all-tools.php" role="button">DNS Checker</a>
+		<a rel="external nofollow noopener noreferrer" title="AbuseIPDB" class="btn btn-danger" target=_blank href="https://www.abuseipdb.com" role="button">AbuseIPDB</a>
+		<a rel="external nofollow noopener noreferrer" title="IPinfo" class="btn btn-info" target=_blank href="https://ipinfo.io" role="button">IPinfo</a>
+		<a rel="external nofollow noopener noreferrer" title="Hackertarget" class="btn btn-success" target=_blank href="https://hackertarget.com/as-ip-lookup/" role="button">Hackertarget</a>
+		<a rel="external nofollow noopener noreferrer" title="MultiRBL valli" class="btn btn-warning" target=_blank href="https://multirbl.valli.org/" role="button">MultiRBL valli</a>
+	 <br></p>
+	</div>
+    <div style="height: 220px;">
+      <canvas id="ipsChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- /24 Block Suggestions -->
+<div class="grid">
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-ban"></i> /24 Block Suggestions</h5>
+    <p class="small text-muted mb-2">IPs with risk ≥ 50 — review before blocking</p>
+    <table class="table table-dark table-striped table-hover mb-0">
+      <thead><tr><th>Range</th><th>IPs</th><th>Max Risk</th><th>Sample IP</th><th>Blocked</th></tr></thead>
+      <tbody id="block_suggestions_table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- GRID 8 — Trends · 7 days (per 2h) — Country / ASN Distribution -->
+<div class="grid">
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-line-chart"></i> Trends · 7 days (per 2h)</h5>
+    <div style="height: 220px;">
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-pie-chart"></i> Country / ASN Distribution</h5>
+    <div style="height: 220px;">
+      <canvas id="countryPie"></canvas>
+    </div>
+    <div style="height: 220px; margin-top: 10px;">
+      <canvas id="asnPie"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- GRID 9 — Firewall Rule Generator (CSF) -->
+<div class="grid">
+  <div class="card p-3">
+    <h5 class="mb-2"><i class="fa fa-terminal"></i> Firewall Rule Generator (CSF)</h5>
+    <table class="table table-dark table-striped table-hover mb-0">
+      <thead><tr><th>IP</th><th>Suggested Command</th><th>Reason</th></tr></thead>
+      <tbody id="fwgen_table"></tbody>
+    </table>
+  </div>
+</div>
+
+</div> <!-- container-fluid -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha512-HvOjJrdwNpDbkGJIG2ZNqDlVqMo77qbs4Me4cah0HoDrfhrbA+8SBlZn1KrvAQw7cILLPFJvdwIgphzQmMm+Pw==" crossorigin="anonymous"></script>
+
+<script>
+/* ============================
+   Alphanumeric column sorting on table header (th) click 
+   ============================ */
+document.querySelectorAll("th").forEach(th => {
+    th.addEventListener("click", () => {
+        const table = th.closest("table");
+        const index = Array.from(th.parentNode.children).indexOf(th);
+        const rows = Array.from(table.querySelectorAll("tbody tr"));
+        const asc = th.classList.toggle("asc");
+
+        rows.sort((a, b) => {
+            let A = a.children[index].innerText.trim();
+            let B = b.children[index].innerText.trim();
+
+            // Numeric sort if both values are numbers
+            if (!isNaN(A) && !isNaN(B)) {
+                return asc ? A - B : B - A;
+            }
+
+            // Otherwise alphabetical
+            return asc ? A.localeCompare(B) : B.localeCompare(A);
+        });
+
+        rows.forEach(r => table.querySelector("tbody").appendChild(r));
+    });
+});
+
+/* ============================
+   Manual Refresh
+   ============================ */
+function manualRefresh() {
+  location.reload();
+}
+
+let lastSeverity = null;
+let lastGenerated = null;
+
+function smartRefresh() {
+  if (window.scrollY > 50) return;
+  fetch("syslog_report.json", { cache: "no-store" })
+    .then(r => r.json())
+    .then(data => {
+      // New report (different "generated" timestamp) or severity escalated to high -> reload page
+      if (lastGenerated && data.generated && data.generated !== lastGenerated) {
+        location.reload();
+        return;
+      }
+      if (data.severity === "high" && lastSeverity !== "high") {
+        location.reload();
+      }
+      lastSeverity = data.severity;
+    })
+    .catch(() => {});
+}
+setInterval(smartRefresh, 60000);
+
+window.addEventListener("DOMContentLoaded", () => {
+
+/* ============================
+   PORT DESCRIPTIONS (Auto-Load & Merge)
+   ============================ */
+let portTitles = {};
+
+/* ============================
+   FLAGS
+   ============================ */
+function flagEmoji(code) {
+  if (!code || code.length !== 2) return "🏳️";
+  const A = 0x1F1E6;
+  const chars = code.toUpperCase().split("");
+  return String.fromCodePoint(
+    A + (chars[0].charCodeAt(0) - 65),
+    A + (chars[1].charCodeAt(0) - 65)
+  );
+}
+
+
+/* ============================
+   SCANNER RANGES
+   ============================ */
+const scannerRanges = [
+  { range: "2001:470:1::", prefix: 48, tag: "Shadowserver Scanner" },
+  { range: "2001:470:2cc::", prefix: 48, tag: "Shadowserver Scanner" },
+  { range: "162.142.125.0", prefix: 24, tag: "Censys Scanner" },
+  { range: "167.248.133.0", prefix: 24, tag: "Censys Scanner" },
+  { range: "71.6.0.0", prefix: 16, tag: "Shodan Scanner" },
+  { range: "192.35.168.0", prefix: 24, tag: "Rapid7 Scanner" }
+];
+
+/* Escape data-derived values (org, asn, etc.) before inserting into innerHTML */
+function esc(v) {
+  return String(v === undefined || v === null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function ipInRange(ip, range, prefix) {
+  try {
+    const ipBytes = ipToBytes(ip);
+    const rangeBytes = ipToBytes(range);
+    if (ipBytes.length !== rangeBytes.length) return false;   // IPv4 vs IPv6
+    let bitsLeft = prefix;
+    for (let i = 0; i < ipBytes.length && bitsLeft > 0; i++) {
+      const bits = Math.min(8, bitsLeft);
+      const mask = (0xFF << (8 - bits)) & 0xFF;
+      if ((ipBytes[i] & mask) !== (rangeBytes[i] & mask)) return false;
+      bitsLeft -= bits;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ipToBytes(ip) {
+  if (ip.includes(":")) {
+    // IPv6 in full or compressed notation ("::") -> 16 bytes
+    const halves = ip.split("::");
+    if (halves.length > 2) throw new Error("bad IPv6");
+    const head = halves[0] ? halves[0].split(":") : [];
+    let groups;
+    if (halves.length === 2) {
+      const tail = halves[1] ? halves[1].split(":") : [];
+      const missing = 8 - head.length - tail.length;
+      if (missing < 0) throw new Error("bad IPv6");
+      groups = [...head, ...Array(missing).fill("0"), ...tail];
+    } else {
+      groups = head;
+    }
+    if (groups.length !== 8) throw new Error("bad IPv6");
+    const bytes = [];
+    for (const g of groups) {
+      const v = parseInt(g || "0", 16);
+      bytes.push((v >> 8) & 0xFF, v & 0xFF);
+    }
+    return bytes;
+  }
+  const parts = ip.split(".");
+  if (parts.length !== 4) throw new Error("bad IPv4");
+  return parts.map(x => parseInt(x, 10));
+}
+
+
+
+/* ============================
+   THREAT BADGES (NEW)
+   ============================ */
+function threatBadge(threat) {
+  if (!threat) return `<span class="badge bg-secondary">UNKNOWN</span>`;
+  const t = threat.toUpperCase();
+
+  if (t.includes("ABUSE_HIGH"))
+    return `<span class="badge bg-danger"><i class="fa fa-exclamation-triangle"></i> ABUSE HIGH</span>`;
+
+  if (t.includes("ABUSE_MEDIUM"))
+    return `<span class="badge bg-warning text-dark"><i class="fa fa-exclamation-triangle"></i> ABUSE MED</span>`;
+
+  if (t.includes("MALWARE"))
+    return `<span class="badge bg-danger"><i class="fa fa-bug"></i> MALWARE</span>`;
+
+  if (t.includes("EXPLOIT"))
+    return `<span class="badge bg-warning text-dark"><i class="fa fa-unlock"></i> EXPLOIT</span>`;
+
+  if (t.includes("BRUTE"))
+    return `<span class="badge bg-danger"><i class="fa fa-user-secret"></i> BRUTE‑FORCE</span>`;
+
+  if (t.includes("SCANNER"))
+    return `<span class="badge bg-info text-dark"><i class="fa fa-search"></i> SCANNER</span>`;
+
+  if (t.includes("HOSTING"))
+    return `<span class="badge bg-primary"><i class="fa fa-server"></i> HOSTING</span>`;
+
+  if (t.includes("VPN"))
+    return `<span class="badge bg-purple" style="background:#6f42c1;"><i class="fa fa-shield"></i> VPN</span>`;
+
+  if (t.includes("CDN"))
+    return `<span class="badge bg-dark"><i class="fa fa-cloud"></i> CDN</span>`;
+
+  return `<span class="badge bg-secondary">${t}</span>`;
+}
+
+
+/* ============================
+   THREAT TYPE (fallback)
+   ============================ */
+function threatType(ip) {
+  const asn = (ip.asn_org || ip.org || "").toLowerCase();
+  const c = ip.country;
+  const isLinode = asn.includes("linode") || asn.includes("connected cloud");
+  if (c === "LOCAL") return "PRIVATE";
+  if ((asn.includes("akamai") && !isLinode) || asn.includes("cloudflare")) return "CDN";
+  if (asn.includes("proton") || asn.includes("mullvad") || asn.includes("nord")) return "VPN";
+  if (asn.includes("ovh") || asn.includes("m247") || asn.includes("contabo") ||
+      asn.includes("digitalocean") || asn.includes("linode") || asn.includes("vultr") ||
+      asn.includes("hetzner") || asn.includes("leaseweb"))
+      return "HOSTING";
+  if (ip.hits > 50) return "SCANNER";
+  return "UNKNOWN";
+}
+
+
+/* ============================
+   THRESHOLDS
+   ============================ */
+function getThresholds() {
+  return {
+    high: parseInt(document.getElementById("thr_high").value) || 80,
+    med: parseInt(document.getElementById("thr_med").value) || 50,
+    ban: parseInt(document.getElementById("thr_ban").value) || 85
+  };
+}
+
+
+/* ============================
+   RISK SCORE
+   ============================ */
+function riskScore(ip) {
+  // Risk score is computed by syslog_telemetry_report.sh (abuse score, RBL, ports, cloud ASN, etc.).
+  const r = Number(ip.risk);
+  return Number.isFinite(r) ? Math.max(0, Math.min(r, 100)) : 0;
+}
+
+function riskColor(score) {
+  const thr = getThresholds();
+  if (score >= thr.high) return "table-danger";
+  if (score >= thr.med) return "table-warning";
+  if (score >= 20) return "table-info";
+  return "table-success";
+}
+
+
+/* ============================
+   LIVE HIGH-RISK ALERT
+   ============================ */
+function triggerHighRiskAlert(topEntry, totalHighCount) {
+  const alertBox = document.getElementById("alert_box");
+  const titleText = totalHighCount > 1
+    ? `${totalHighCount} HIGH‑RISK IPs DETECTED — Top: ${esc(topEntry.ip)} (Risk ${topEntry.score}, Hits ${topEntry.hits})`
+    : `HIGH‑RISK IP DETECTED: ${esc(topEntry.ip)} (Risk ${topEntry.score}, Hits ${topEntry.hits})`;
+  alertBox.innerHTML = `
+    <div class="alert alert-danger fw-bold mt-2">
+      <i class="fa fa-warning"></i> ${titleText}
+    </div>
+  `;
+  const rows = document.querySelectorAll("#ip_enriched_table tr");
+  rows.forEach(r => {
+    if (r.children[0] && r.children[0].innerText === topEntry.ip) {
+      r.classList.add("flash-alert");
+      r.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+}
+
+/* ============================
+   HEATMAP
+   ============================ */
+function renderHeatmap(hist) {
+  const ctx = document.getElementById("heatmapChart");
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: hist.timestamps,
+      datasets: [{
+        data: hist.blocked,
+        backgroundColor: hist.blocked.map(v => {
+          if (v > 300) return "#ff0000";
+          if (v > 200) return "#ff6600";
+          if (v > 100) return "#ffaa00";
+          return "#00aaff";
+        }),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { display: false },
+        y: { display: false }
+      }
+    }
+  });
+}
+
+
+/* ============================
+   SCANNER TAG
+   ============================ */
+function scannerTag(ip, asn, hostname) {
+  if (hostname) {
+    const h = hostname.toLowerCase();
+    if (h.includes("shadowserver")) return "Shadowserver Scanner";
+    if (h.includes("shodan")) return "Shodan Scanner";
+    if (h.includes("censys")) return "Censys Scanner";
+    if (h.includes("rapid7")) return "Rapid7 Scanner";
+  }
+  if (asn) {
+    const a = asn.toLowerCase();
+    if (a.includes("shadowserver")) return "Shadowserver Scanner";
+    if (a.includes("shodan")) return "Shodan Scanner";
+    if (a.includes("censys")) return "Censys Scanner";
+    if (a.includes("rapid7")) return "Rapid7 Scanner";
+  }
+  for (const r of scannerRanges) {
+    if (ipInRange(ip, r.range, r.prefix)) return r.tag;
+  }
+  return null;
+}
+
+
+/* ============================
+   MAIN RENDER
+   ============================ */
+function renderDashboard(data, hist) {
+
+  let sev = data.severity;
+  let sevClass = (sev === "high") ? "text-danger fw-bold" :
+                 (sev === "elevated") ? "text-warning fw-bold" :
+                 "text-success fw-bold";
+
+  document.getElementById("severity").innerHTML = `<span class="${sevClass}">${sev}</span>`;
+  document.getElementById("severity_quick").innerHTML = `<span class="${sevClass}">${sev}</span>`;
+  lastSeverity = sev;
+  lastGenerated = data.generated || null;
+
+  if (sev === "high" || data.scan_alert !== "none") {
+    document.getElementById("alert_box").innerHTML =
+      `<div class="alert alert-custom mt-2"><i class="fa fa-warning"></i> HIGH SEVERITY: Suspicious activity detected (scanner / brute‑force / spikes)</div>`;
+  } else {
+    document.getElementById("alert_box").innerHTML = "";
+  }
+
+  document.getElementById("tcp_in").textContent = data.tcp_in;
+  document.getElementById("tcp6_in").textContent = data.tcp6_in;
+  document.getElementById("udp_in").textContent = data.udp_in;
+  document.getElementById("udp6_in").textContent = data.udp6_in;
+  document.getElementById("trend").textContent = data.trend_today ?? data.trend_last_hour ?? 0;
+  document.getElementById("trend_quick").textContent = data.trend_today ?? data.trend_last_hour ?? 0;
+  document.getElementById("scan_quick").textContent = data.scan_alert;
+
+  const arch = data.archive || {};
+  document.getElementById("arch_tracked").textContent = (arch.tracked_90d ?? 0).toLocaleString();
+  document.getElementById("arch_ready").textContent = (arch.ready_for_deny ?? 0).toLocaleString();
+  // Mail — backward compatibility: legacy JSON uses flat tls_errors/smtp_attempts, newer uses .mail
+  const mail = data.mail || {};
+  document.getElementById("tls_errors").textContent        = mail.tls_errors        ?? data.tls_errors        ?? 0;
+  document.getElementById("smtp_attempts").textContent     = mail.smtp_attempts     ?? data.smtp_attempts     ?? 0;
+  document.getElementById("smtp_auth_failures").textContent= mail.smtp_auth_failures ?? 0;
+  document.getElementById("smtp_rate_limit").textContent   = mail.smtp_rate_limit   ?? 0;
+
+  // Auth / Dovecot
+  const auth = data.auth || {};
+  document.getElementById("dovecot_failures").textContent  = auth.dovecot_failures  ?? 0;
+  const dovecotRows = (auth.dovecot_brute_ips || [])
+    .map(d => `<tr><td>${esc(d.ip)}</td><td>${d.attempts}</td></tr>`).join("");
+  if (dovecotRows) {
+    document.getElementById("dovecot_brute_table").innerHTML = dovecotRows;
+    document.getElementById("dovecot_brute_table_wrap").style.display = "";
+  }
+
+  // DNS / BIND
+  const dns = data.dns || {};
+  document.getElementById("bind_denied").textContent   = dns.bind_denied               ?? 0;
+  document.getElementById("bind_zone_xfr").textContent = dns.bind_zone_transfer_attempts ?? 0;
+  document.getElementById("bind_lame").textContent     = dns.bind_lame_servers          ?? 0;
+  const axfrRows = (dns.bind_axfr_ips || [])
+    .map(d => `<tr><td>${esc(d.ip)}</td><td>${d.attempts}</td></tr>`).join("");
+  if (axfrRows) {
+    document.getElementById("bind_axfr_table").innerHTML = axfrRows;
+    document.getElementById("bind_axfr_table_wrap").style.display = "";
+  }
+
+  // Apache
+  const apache = data.apache || {};
+  document.getElementById("apache_fpm").textContent     = apache.fpm_errors     ?? 0;
+  document.getElementById("apache_authz").textContent   = apache.authz_denied   ?? 0;
+  document.getElementById("apache_ssl").textContent     = apache.ssl_errors     ?? 0;
+  document.getElementById("apache_invalid").textContent = apache.invalid_method ?? 0;
+  const apacheRows = (apache.attack_ips || [])
+    .map(d => `<tr><td>${esc(d.ip)}</td><td>${d.hits}</td></tr>`).join("");
+  if (apacheRows) {
+    document.getElementById("apache_attack_table").innerHTML = apacheRows;
+    document.getElementById("apache_attack_table_wrap").style.display = "";
+  }
+
+  // LFD Bans & Custom Regex
+  const lfd = data.lfd || {};
+  const customRules = new Set([
+    'apache_bad_bot','mysaslmatch','postfix_rate_limit','dovecot_auth_bruteforce',
+    'postfix_tls_abuse','hidden_ssh_probe','admin_probe','honeypot_probe','port_probe',
+    'masscan_ipv6_detect','zmap_detect','masscan_detect','bindcache','bindaxfr'
+  ]);
+  document.getElementById('lfd-bans').textContent = (lfd.total_bans ?? 0).toLocaleString();
+  const lrWrap = document.getElementById('lfd-rules-wrap');
+  if ((lfd.rules || []).length) {
+    lrWrap.innerHTML = `<table class="mini-table">
+      <thead><tr><th>Trigger / Rule</th><th>Bans</th></tr></thead>
+      <tbody>${lfd.rules.map(r => {
+        const badge = customRules.has(r.rule)
+          ? ` <span style="font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(163,113,247,.15);color:#a371f7;border:1px solid rgba(163,113,247,.3)">CUSTOM</span>`
+          : '';
+        return `<tr><td class="mono">${esc(r.rule)}${badge}</td><td><span class="badge badge-red">${r.count}</span></td></tr>`;
+      }).join('')}</tbody>
+    </table>`;
+  } else {
+    lrWrap.innerHTML = '<div class="empty-msg">No LFD bans today</div>';
+  }
+
+  // SMTP Brute
+  const smtpBruteRows = (mail.smtp_brute_ips || [])
+    .map(d => `<tr><td>${esc(d.ip)}</td><td>${d.attempts}</td></tr>`).join("");
+  document.getElementById("smtp_brute_table").innerHTML =
+    smtpBruteRows || `<tr><td colspan="2">No suspicious IPs detected.</td></tr>`;
+
+  // Block Suggestions
+  const bsRows = (data.block_suggestions || []).map(b => {
+    const alreadyBadge = b.already_blocked
+      ? `<span class="badge bg-success">✓ Blocked</span>`
+      : `<span class="badge bg-danger">Not blocked</span>`;
+    const riskClass = b.max_risk >= 80 ? "text-danger fw-bold" : b.max_risk >= 50 ? "text-warning" : "";
+    return `<tr>
+      <td><code>${esc(b.range)}</code></td>
+      <td>${b.ips_in_range}</td>
+      <td class="${riskClass}">${b.max_risk}</td>
+      <td><small>${esc(b.sample_ip)}</small></td>
+      <td>${alreadyBadge}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("block_suggestions_table").innerHTML =
+    bsRows || `<tr><td colspan="5">No block suggestions.</td></tr>`;
+
+  /* Top Ports */
+  let ptable = "";
+  let portLabels = [];
+  let portHits = [];
+
+  (data.top_ports || []).forEach(p => {
+    const title = portTitles[p.port] || "Unknown / Random scan";
+    ptable += `<tr><td>${p.port}</td><td>${p.hits}</td><td>${title}</td></tr>`;
+    portLabels.push(p.port);
+    portHits.push(p.hits);
+  });
+  document.getElementById("ports_table").innerHTML = ptable;
+
+  /* Unified IP table */
+  let utable = "";
+  let ipLabels = [];
+  let ipHits = [];
+  const thr = getThresholds();
+  let highRiskList = [];
+  
+  const countryNames = new Intl.DisplayNames(['en'], { type: 'region' }); // Resolve ISO country code to full English display name
+
+  (data.ip_enriched || []).forEach(e => {
+    const score = riskScore(e);
+    const color = riskColor(score);
+    const flag = flagEmoji(e.country);
+    const tag = scannerTag(e.ip, e.asn, e.hostname);
+    const ttype = (e.threat && e.threat !== "UNKNOWN") ? e.threat : (tag || threatType(e));
+
+    let fullCountryName = e.country; // Fallback if lookup fails
+    if (e.country) {
+      try {
+        fullCountryName = countryNames.of(e.country.toUpperCase());
+      } catch (err) {
+        fullCountryName = e.country; 
+      }
+    }
+
+    // Reasons -> tooltip on Risk cell
+    const reasonsTitle = e.reasons ? e.reasons.replace(/;/g, " | ") : "";
+    const riskCell = reasonsTitle
+      ? `<b title="${reasonsTitle}" style="cursor:help;text-decoration:underline dotted">${e.risk}</b>`
+      : `<b>${e.risk}</b>`;
+
+    // In Deny -> badge next to threat
+    const denyBadge = e.in_deny
+      ? ` <span class="badge bg-success" title="Already listed in csf.deny">✓ Denied</span>`
+      : "";
+
+    // Abuse score cell — color-coded by severity
+    const abuseScore = e.abuse_score || 0;
+    const abuseCell = abuseScore >= 80 ? `<span class="badge bg-danger">${abuseScore}</span>`
+                    : abuseScore >= 50 ? `<span class="badge bg-warning text-dark">${abuseScore}</span>`
+                    : abuseScore >= 20 ? `<span class="badge bg-info text-dark">${abuseScore}</span>`
+                    : `<span class="text-muted">${abuseScore}</span>`;
+
+    utable += `
+      <tr class="${color}">
+        <td>${esc(e.ip)}</td>
+        <td>${e.hits}</td>
+        <td title="${esc(fullCountryName)}">${esc(e.country)} ${flag}</td>
+        <td>${esc(e.org)}</td>
+        <td>${esc(e.asn)}</td>
+        <td>${(e.ports || []).join(", ")}</td>
+        <td>${e.unique_ports}</td>
+        <td>${e.rbl_count}</td>
+        <td>${abuseCell}</td>
+        <td>${riskCell}</td>
+        <td>${threatBadge(ttype)}${denyBadge}</td>
+      </tr>`;
+
+    ipLabels.push(e.ip);
+    ipHits.push(e.hits);
+
+    if (score >= thr.high) {
+      highRiskList.push({ ip: e.ip, score: score, hits: Number(e.hits) || 0 });
+    }
+  });
+
+  document.getElementById("ip_enriched_table").innerHTML = utable;
+
+  if (highRiskList.length > 0) {
+    highRiskList.sort((a, b) => (b.score - a.score) || (b.hits - a.hits));
+    triggerHighRiskAlert(highRiskList[0], highRiskList.length);
+  }
+
+  /* Brute Force */
+  let btable = "";
+  (data.bruteforce || []).forEach(b => {
+    btable += `<tr><td>${esc(b.ip)}</td><td>${b.hits}</td></tr>`;
+  });
+  document.getElementById("bruteforce_table").innerHTML =
+    btable || `<tr><td colspan="2">No brute‑force candidates.</td></tr>`;
+
+  /* Spikes */
+  let stable = "";
+  (data.spikes || []).forEach(s => {
+    stable += `<tr><td>${s.port}</td><td>${s.hits}</td></tr>`;
+  });
+  document.getElementById("spikes_table").innerHTML =
+    stable || `<tr><td colspan="2">No port spikes.</td></tr>`;
+
+  /* AUTO‑BAN SUGGESTIONS */
+  let autoBanRows = [];
+  let autoBanObjects = [];
+  let autoBanSet = new Set();
+
+  function addSuggestion(ip, reason, score) {
+    if (autoBanSet.has(ip)) return;
+    autoBanSet.add(ip);
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    autoBanRows.push(
+      `<tr><td>${esc(ip)}</td><td>${esc(reason)}</td><td>${score}%</td></tr>`
+    );
+    autoBanObjects.push({ ip, reason, score });
+  }
+
+  const BRUTE_FORCE_THRESHOLD = 8;
+  const HIGH_VOLUME_IP = 150;
+  const SPIKE_SENSITIVE = 500;
+  const SPIKE_CRITICAL = 2000;
+
+  (data.bruteforce || []).forEach(b => {
+    if (b.hits >= BRUTE_FORCE_THRESHOLD) {
+      let score = 60 + (b.hits - BRUTE_FORCE_THRESHOLD) * 5;
+      addSuggestion(b.ip, `Brute‑force (${b.hits} attempts)`, score);
+    }
+  });
+
+  (data.ip_enriched || []).forEach(e => {
+    let base = riskScore(e);
+    const SUGGEST_MIN_RISK = 50;   // Minimum risk score to appear in suggestions (0-100 script scale)
+    if (base >= SUGGEST_MIN_RISK) {
+      addSuggestion(e.ip, `High risk IP (${base} score, ${e.country}, ${e.asn_org || e.asn})`, base);
+    }
+  });
+
+  const sensitivePorts = [22, 2222, 3389, 5900, 27017, 3306, 5432, 853];
+  (data.spikes || []).forEach(s => {
+    if (s.hits >= SPIKE_SENSITIVE) {
+      let base = 40 + (s.hits - SPIKE_SENSITIVE) * 0.02;
+      if (s.hits >= SPIKE_CRITICAL) base += 20;
+      let label = sensitivePorts.includes(s.port) ? "Sensitive port" : "High‑noise port";
+      addSuggestion(`port ${s.port}`, `${label} spike (${s.hits} hits)`, base);
+    }
+  });
+
+  /* FIREWALL RULE GENERATOR */
+  let fwRows = [];
+  autoBanObjects.forEach(entry => {
+    const ip = entry.ip;
+    const reason = entry.reason;
+    const score = entry.score;
+    const thr = getThresholds();
+
+    if (ip.startsWith("port ")) {
+      fwRows.push(
+        `<tr><td>-</td><td># Review port rule for ${esc(ip)}</td><td>${esc(reason)}</td></tr>`
+      );
+      return;
+    }
+
+    let cmd;
+    if (score >= thr.ban) {
+      cmd = `csf -d ${ip}`;
+    } else if (score >= 60) {
+      cmd = `csf -td ${ip} 3600`;
+    } else {
+      cmd = `csf -g ${ip}`;
+    }
+
+    fwRows.push(
+      `<tr><td>${esc(ip)}</td><td><code>${esc(cmd)}</code></td><td>${esc(reason)} (conf ${score}%)</td></tr>`
+    );
+  });
+
+  document.getElementById("fwgen_table").innerHTML =
+    fwRows.length ? fwRows.join("") :
+    `<tr><td colspan="3">No firewall rule suggestions at this time.</td></tr>`;
+
+  /* CHART OPTIONS */
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: { color: getComputedStyle(document.body).getPropertyValue('--text') }
+      },
+      x: {
+        ticks: { color: getComputedStyle(document.body).getPropertyValue('--text') }
+      }
+    }
+  };
+
+  new Chart(document.getElementById("portsChart"), {
+    type: 'bar',
+    data: {
+      labels: portLabels,
+      datasets: [{ data: portHits, backgroundColor: '#58a6ff' }]
+    },
+    options: chartOptions
+  });
+
+  new Chart(document.getElementById("ipsChart"), {
+    type: 'bar',
+    data: {
+      labels: ipLabels,
+      datasets: [{ data: ipHits, backgroundColor: '#f0883e' }]
+    },
+    options: chartOptions
+  });
+
+  // History values are cumulative within the day (resetting after midnight).
+  // Plot per-interval delta; if value drops (new day), delta equals the current value.
+  const perInterval = arr => (arr || []).map((v, i) => (i === 0 || v < arr[i - 1]) ? v : v - arr[i - 1]);
+
+  new Chart(document.getElementById("trendChart"), {
+    type: 'line',
+    data: {
+      labels: hist.timestamps,
+      datasets: [
+        { label: 'TCP_IN', data: perInterval(hist.tcp_in), borderColor: '#58a6ff', fill: false },
+        { label: 'UDP_IN', data: perInterval(hist.udp_in), borderColor: '#f0883e', fill: false },
+        { label: 'Blocked', data: perInterval(hist.blocked), borderColor: '#ff4d4d', fill: false }
+      ]
+    },
+    options: chartOptions
+  });
+
+  let countryCounts = {};
+  let asnCounts = {};
+
+  (data.ip_enriched || []).forEach(e => {
+    const c = e.country || "UNKNOWN";
+    const a = e.asn || "UNKNOWN";
+    countryCounts[c] = (countryCounts[c] || 0) + 1;
+    asnCounts[a] = (asnCounts[a] || 0) + 1;
+  });
+
+  new Chart(document.getElementById("countryPie"), {
+    type: 'pie',
+    data: {
+      labels: Object.keys(countryCounts),
+      datasets: [{
+        data: Object.values(countryCounts),
+        backgroundColor: [
+          '#58a6ff', '#f0883e', '#2ea043', '#ff4d4d',
+          '#8e44ad', '#16a085', '#d35400', '#c0392b'
+        ]
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  new Chart(document.getElementById("asnPie"), {
+    type: 'pie',
+    data: {
+      labels: Object.keys(asnCounts),
+      datasets: [{
+        data: Object.values(asnCounts),
+        backgroundColor: [
+          '#ff4d4d', '#58a6ff', '#f0883e', '#2ea043',
+          '#8e44ad', '#16a085', '#d35400', '#c0392b'
+        ]
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  /* HEATMAP */
+  renderHeatmap(hist);
+}
+
+/* INITIAL LOAD */
+const emptyHist = {timestamps:[],tcp_in:[],udp_in:[],blocked:[],wg:[]};
+
+Promise.all([
+  fetch("syslog_report.json").then(r => r.json()),
+  fetch("syslog_history.json").then(r => r.json()).catch(() => emptyHist),
+  fetch("ports.json").then(r => r.ok ? r.json() : {}).catch(() => ({}))
+]).then(([data, hist, ports]) => {
+  portTitles = ports || {};
+  renderDashboard(data, hist || emptyHist);
+}).catch(err => {
+  document.getElementById("alert_box").innerHTML =
+    `<div class="alert alert-danger"><i class="fa fa-warning"></i> Failed to load report JSON: ${esc(err.message)}</div>`;
+});
+
+}); // DOMContentLoaded
+</script>
+<!-- 
+	Commands for full rebuild of RBL, AbuseIPDB, regex, csf.deny, and log telemetry. 
+	In short: clear enrichment cache and rebuild report. 
+	Note: The 2nd command takes ~3-5 minutes to complete depending on IP count.
+		echo "{}" > /opt/csf-toolkit/data/cache/ipinfo_cache.json
+		bash /opt/csf-toolkit/bin/syslog_telemetry_report.sh 
+-->
+</body>
+</html>
