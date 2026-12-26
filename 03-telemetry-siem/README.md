@@ -49,36 +49,36 @@ MM_LICENSE_KEY = "YOUR_MAXMIND_LICENSE_KEY"
 
 The pipeline runs centrally from `/opt/csf-toolkit` under `root` ownership, writes state and telemetry to atomic JSON files, and exposes only the static dashboards and JSON feeds via symlinks to a web-accessible directory protected by HTTP Digest Authentication.
 
-```text
-/opt/csf-toolkit/
-├── bin/
-│   ├── csf_blocklists_report.sh         # IPset & Netfilter packet counter telemetry (every 5m)
-│   ├── syslog_telemetry_report.sh       # Multi-log parser & per-IP threat scoring engine (every 2h)
-│   └── archive_block_suggestions.sh     # 90-day persistent attacker aggregator (hourly)
-├── config/
-│   ├── abuseipdb.key                    # [Runtime] AbuseIPDB APIv2 key (chmod 600, root:root)
-│   └── logrotate-csf-toolkit.example    # Reference logrotate policy for /var/log/csf-toolkit-archive.log
-├── data/
-│   ├── archive/
-│   │   ├── master_90d.json              # [Runtime] Rolling 90-day offender database
-│   │   └── quarterly_csf_deny_ready.txt # [Runtime] Ready-to-review CIDR/IP block candidates
-│   ├── cache/
-│   │   ├── ipinfo_cache.json            # [Runtime] Local enrichment cache (MaxMind + RBL + AbuseIPDB)
-│   │   └── ipinfo_cache.json.abuseipdb_quota # [Runtime] Daily API rate-limit tracker
-│   └── json/
-│       ├── csf_blocklists_report.json   # [Runtime] Blocklist counters, 24h deltas & 30-day history
-│       ├── ports.json                   # TCP/UDP port descriptions lookup table
-│       ├── syslog_history.json          # [Runtime] 7-day (84-point) historical telemetry metrics
-│       └── syslog_report.json           # [Runtime] Enriched attacker feed for SIEM dashboard
-├── python/
-│   └── ip_enrich.py                     # MaxMind, 5x RBL & AbuseIPDB enrichment worker
-└── web/
-    ├── dashboards/
-    │   ├── csf_blocklists_report.html   # Blocklist telemetry dashboard (Chart.js)
-    │   └── syslog_telemetry_report.html # Syslog SIEM dashboard (Bootstrap 5 + Chart.js)
-    └── templates/
-        └── htaccess.example             # Reference Apache HTTP Digest Auth & security headers
-```
+<pre>
+/opt/csf-toolkit/                                         <strong>[755, root:root]</strong>
+├── bin/                                                  <strong>[755, root:root]</strong>
+│   ├── csf_blocklists_report.sh                          <strong>[750, root:root]</strong>  # IPset &amp; Netfilter packet counter telemetry (every 5m)
+│   ├── syslog_telemetry_report.sh                        <strong>[750, root:root]</strong>  # Multi-log parser &amp; per-IP threat scoring engine (every 2h)
+│   └── archive_block_suggestions.sh                      <strong>[750, root:root]</strong>  # 90-day persistent attacker aggregator (hourly)
+├── config/                                               <strong>[755, root:root]</strong>
+│   ├── abuseipdb.key                                     <strong>[600, root:root]</strong>  # [Runtime] AbuseIPDB APIv2 key
+│   └── logrotate-csf-toolkit.example                     <strong>[644, root:root]</strong>  # Reference logrotate policy for /var/log/csf-toolkit-archive.log
+├── data/                                                 <strong>[755, root:root]</strong>
+│   ├── archive/                                          <strong>[755, root:root]</strong>
+│   │   ├── master_90d.json                               <strong>[600, root:root]</strong>  # [Runtime] Rolling 90-day offender database
+│   │   └── quarterly_csf_deny_ready.txt                  <strong>[600, root:root]</strong>  # [Runtime] Ready-to-review CIDR/IP block candidates
+│   ├── cache/                                            <strong>[755, root:root]</strong>
+│   │   ├── ipinfo_cache.json                             <strong>[600, root:root]</strong>  # [Runtime] Local enrichment cache (MaxMind + RBL + AbuseIPDB)
+│   │   └── ipinfo_cache.json.abuseipdb_quota             <strong>[600, root:root]</strong>  # [Runtime] Daily API rate-limit tracker
+│   └── json/                                             <strong>[755, root:root]</strong>
+│       ├── csf_blocklists_report.json                    <strong>[644, root:root]</strong>  # [Runtime] Blocklist counters, 24h deltas &amp; 30-day history
+│       ├── ports.json                                    <strong>[644, root:root]</strong>  # TCP/UDP port descriptions lookup table
+│       ├── syslog_history.json                           <strong>[644, root:root]</strong>  # [Runtime] 7-day (84-point) historical telemetry metrics
+│       └── syslog_report.json                            <strong>[644, root:root]</strong>  # [Runtime] Enriched attacker feed for SIEM dashboard
+├── python/                                               <strong>[755, root:root]</strong>
+│   └── ip_enrich.py                                      <strong>[750, root:root]</strong>  # MaxMind, 5x RBL &amp; AbuseIPDB enrichment worker
+└── web/                                                  <strong>[755, root:root]</strong>
+    ├── dashboards/                                       <strong>[755, root:root]</strong>
+    │   ├── csf_blocklists_report.html                    <strong>[644, root:root]</strong>  # Blocklist telemetry dashboard (Chart.js)
+    │   └── syslog_telemetry_report.html                  <strong>[644, root:root]</strong>  # Syslog SIEM dashboard (Bootstrap 5 + Chart.js)
+    └── templates/                                        <strong>[755, root:root]</strong>
+        └── htaccess.example                              <strong>[644, root:root]</strong>  # Reference Apache HTTP Digest Auth &amp; security headers
+</pre>
 
 ---
 
