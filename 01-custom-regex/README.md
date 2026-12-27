@@ -13,7 +13,7 @@ Production-tested **LFD Perl regex detectors** and a **temporary Stealth Mode sh
 
 | Repository File | Target Path on Server | Purpose |
 | :--- | :--- | :--- |
-| **`regex.custom.pm`** | `/usr/local/csf/bin/regex.custom.pm` | **Modular Edition:** 13 self-contained LFD Perl detectors (ideal for cherry-picking individual rules) |
+| **`regex.custom.pm`** | `/usr/local/csf/bin/regex.custom.pm` | **Modular Edition:** 14 self-contained LFD Perl detectors (ideal for cherry-picking individual rules) |
 | **`regex.custom.optimized.pm`** | `/usr/local/csf/bin/regex.custom.pm` | **Single-Pass Edition:** Consolidated high-throughput engine with `O(1)` port hashes & single-regex log parsing |
 | **`csfpost-stealth.sh`** | `/usr/local/csf/bin/csfpost.sh` | Temporary silent `DROP` shield for active DDoS / heavy scan mitigation |
 
@@ -114,7 +114,7 @@ LF_BIND_PERM = "1"
 
 ## 4. Summary of Custom Detectors (`regex.custom.pm`)
 
-All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default—edit the threshold, port list, or ban duration inside each `return` statement to fit your server:
+All 14 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default—edit the threshold, port list, or ban duration inside each `return` statement to fit your server:
 
 | Rule Tag | Target Log Variable | Trigger | Blocked Ports | Purpose |
 | :--- | :--- | :---: | :---: | :--- |
