@@ -57,6 +57,28 @@ if (
 }
 
 ###############################################################################
+# 🟩 Honeypot port probing (monitors common trap ports)
+# ✔ One-liner for debugging:
+# sudo perl -ne 'BEGIN{%hp=map{$_=>1}(21,23,1433,2078,2082,2083,2086,2087,2096,3000,3389,5173,5174,8000,8080,8083,8090,8443,8888)} print "$1 (DPT=$2)\t$_" if index($_,"Blocked*")!=-1 && index($_," SYN ")!=-1 && /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=(\d+)\b/ && $hp{$2}' /var/log/kern.log
+###############################################################################
+{
+    my %honeypot_ports = map { $_ => 1 } (
+        21, 23, 1433, 2078, 2082, 2083, 2086, 2087, 2096,
+        3000, 3389, 5173, 5174, 8000, 8080, 8083, 8090, 8443, 8888
+    );
+
+    if (
+        $globlogs{IPTABLES_LOG}{$lgfile}
+        and index($line, ' Blocked*') != -1
+        and index($line, ' SYN ') != -1
+        and $line =~ /Firewall:\s+\*(?:TCP_IN|TCP6IN) Blocked\*.*?SRC=([0-9a-fA-F:\.]+).*?DPT=(\d+)\b/
+        and $honeypot_ports{$2}
+    ) {
+        return ( "Honeypot port probing detected", $1, "honeypot_probe", "1", "0", "1" );
+    }
+}
+
+###############################################################################
 # 🟩 MASSCAN/ZMAP IPv6 detector
 # ✔ One-liner for debugging:
 # sudo perl -ne 'print "$1\t$_" if index($_,"TCP6IN Blocked*")!=-1 && index($_,"FLOWLBL=0 ")!=-1 && index($_,"RES=0x00 SYN URGP=0")!=-1 && /Firewall:\s+\*TCP6IN Blocked\*.*?SRC=([0-9a-fA-F:]+).*?(?:LEN=64 .*?WINDOW=8192|LEN=80 .*?WINDOW=65535|LEN=60 .*?WINDOW=(?:1024|65535))\b/' /var/log/kern.log
