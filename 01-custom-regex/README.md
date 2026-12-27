@@ -138,6 +138,7 @@ All 13 detectors in `regex.custom.pm` use **Permanent Bans** (`"1"`) by default�
 * **Closed vs. Open Ports (`IPTABLES_LOG`):** Netfilter rules only inspect packets that CSF has **blocked and logged**.
   * For `hidden_ssh_probe`, monitor the standard closed port (`22`) so any bot probing it gets banned immediately—while keeping your real custom SSH port (default 2222) in the `%ignore` list of `port_probe` so you never lock yourself out.
   * Similarly, `admin_probe` only triggers if your Webmin/Usermin ports are closed to the public (e.g., restricted via `csf.allow` IP whitelisting).
+  * **Prune Default CSF Open Ports (`TCP_IN` / `TCP6_IN`):** CSF (v15.10–16.04+) leaves port `22`, cPanel ports (`2077–2096`, `8443`), DNS-over-TLS (`853`), and legacy plaintext ports (`20`, `21`, `110`, `143`) open by default. Remove port `22` (after moving SSH) and any unused service ports so CSF drops and logs probes hitting them.
   * **Why Use Custom Port Rules Instead of CSF's `PS_LIMIT`:** Unlike CSF's generic `PS_LIMIT` (which counts all blocked packets indiscriminately and requires a high threshold to avoid false positives), `hidden_ssh_probe` and `admin_probe` ban scanners targeting closed trap ports on the **1st hit**, while `port_probe` safely ignores standard service ports.
   * **Pro-Tip (Discover Your Top Probed Closed Ports):** Run this one-liner against `/var/log/kern.log` to list the top 25 blocked TCP ports on your server and add high-traffic closed ports (e.g., `23`, `3389`, `8080`, `2083`) to your trap rules:
     ```bash
