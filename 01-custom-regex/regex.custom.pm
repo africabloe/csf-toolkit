@@ -118,7 +118,7 @@ if (
 
     my %ignore = map { $_ => 1 } (
         # DNS / Web (add 853 if DoT is open)
-        53, 80, 443, 853,
+        53, 80, 443,
 
         # Mail (add 110, 143 if plain POP3/IMAP are open)
         25, 465, 587, 993, 995,
