@@ -40,7 +40,7 @@ sub custom_line {
 {
     # Built once at lfd startup (O(1) memory lookup)
     my %ignore_ports = map { $_ => 1 } (
-        25, 53, 80, 443, 465, 587, 993, 995, # DNS / Web / Mail
+        25, 53, 80, 443, 465, 587, 993, 995, # DNS / Web / Mail (add 853 if DoT is open)
         1194,                                # OpenVPN (update if customized)
         2222,                                # Custom SSH port (update to your real SSH port)
         10000, 20000                         # Remove 10000/20000 from here ONLY if Webmin/Usermin ports are closed/IP-restricted
