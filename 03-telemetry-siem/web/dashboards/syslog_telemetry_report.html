@@ -74,6 +74,11 @@ th {
   user-select: none;
 }
 
+#fwgen_table code {
+  cursor: copy;
+  user-select: all;
+}
+
 .table th, .table td {
   padding: 6px;
   font-size: 13px;
@@ -447,6 +452,18 @@ document.addEventListener("click", (e) => {
     });
 
     rows.forEach(r => tbody.appendChild(r));
+});
+
+/* ============================
+   One-click copy for generated CSF commands
+   ============================ */
+document.addEventListener("click", (e) => {
+    const code = e.target.closest("#fwgen_table code");
+    if (!code) return;
+    navigator.clipboard.writeText(code.innerText.trim()).then(() => {
+        code.style.color = "#3fb950";
+        setTimeout(() => { code.style.color = ""; }, 700);
+    });
 });
 
 /* ============================
