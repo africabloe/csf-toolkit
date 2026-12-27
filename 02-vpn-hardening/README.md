@@ -60,6 +60,8 @@ UDP6_OUT = "...,openvpn,wireguard"
 2. Edit `/usr/local/csf/bin/csfpre.sh`:
    * Set `WAN_IF` to your public network interface (default `eth0`; check yours with `ip route | grep default` and change to `ens3` or `enp1s0` if needed).
    * If using `SNAT`, replace `YOUR_PUBLIC_IPV4` and `YOUR_PUBLIC_IPV6` with your actual public IPs.
+   * If you use custom VPN subnets instead of Nyr's defaults (`10.7.0.0/24` & `fddd:2c4:2c4:2c4::/64` for WireGuard; `10.8.0.0/24` & `fddd:1194:1194:1194::/64` for OpenVPN), update those CIDR ranges in both `csfpre.sh` and `wg-nat.sh`.
+
 3. Make the script executable:
    ```bash
    chmod +x /usr/local/csf/bin/csfpre.sh
