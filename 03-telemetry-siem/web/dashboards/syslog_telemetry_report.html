@@ -69,9 +69,9 @@ body {
   color: var(--text);
 }
 
-.table th {
-    cursor: pointer;
-    user-select: none;
+th {
+  cursor: pointer;
+  user-select: none;
 }
 
 .table th, .table td {
@@ -411,30 +411,42 @@ div.card.p-3 a.btn{margin:15px 1px 1px 1px;
 
 <script>
 /* ============================
-   Alphanumeric column sorting on table header (th) click 
+   Alphanumeric column sorting on table header (th) click
    ============================ */
-document.querySelectorAll("th").forEach(th => {
-    th.addEventListener("click", () => {
-        const table = th.closest("table");
-        const index = Array.from(th.parentNode.children).indexOf(th);
-        const rows = Array.from(table.querySelectorAll("tbody tr"));
-        const asc = th.classList.toggle("asc");
+document.addEventListener("click", (e) => {
+    const th = e.target.closest("th");
+    if (!th) return;
 
-        rows.sort((a, b) => {
-            let A = a.children[index].innerText.trim();
-            let B = b.children[index].innerText.trim();
+    const table = th.closest("table");
+    const tbody = table?.querySelector("tbody");
+    if (!tbody) return;
 
-            // Numeric sort if both values are numbers
-            if (!isNaN(A) && !isNaN(B)) {
-                return asc ? A - B : B - A;
-            }
+    const index = Array.from(th.parentNode.children).indexOf(th);
+    const rows = Array.from(tbody.querySelectorAll("tr"))
+        .filter(r => r.children.length > index); // Ignore placeholder rows with colspan
 
-            // Otherwise alphabetical
-            return asc ? A.localeCompare(B) : B.localeCompare(A);
-        });
+    if (rows.length < 2) return;
 
-        rows.forEach(r => table.querySelector("tbody").appendChild(r));
+    const asc = th.classList.toggle("asc");
+
+    rows.sort((a, b) => {
+        const A = a.children[index].innerText.trim();
+        const B = b.children[index].innerText.trim();
+
+        // Strip commas and percentage signs for accurate numeric comparison (e.g., "1,200" or "85%")
+        const numA = parseFloat(A.replace(/[,%]/g, ""));
+        const numB = parseFloat(B.replace(/[,%]/g, ""));
+
+        if (!isNaN(numA) && !isNaN(numB) && /^[\d.,%-]+$/.test(A) && /^[\d.,%-]+$/.test(B)) {
+            return asc ? numA - numB : numB - numA;
+        }
+
+        return asc
+            ? A.localeCompare(B, undefined, { numeric: true, sensitivity: "base" })
+            : B.localeCompare(A, undefined, { numeric: true, sensitivity: "base" });
     });
+
+    rows.forEach(r => tbody.appendChild(r));
 });
 
 /* ============================
