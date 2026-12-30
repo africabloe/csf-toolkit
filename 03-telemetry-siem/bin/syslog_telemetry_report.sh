@@ -40,6 +40,7 @@ ENRICH="${ENRICH:-/opt/csf-toolkit/python/ip_enrich.py}"
 MASTER_90D="${MASTER_90D:-/opt/csf-toolkit/data/archive/master_90d.json}"
 READY_DENY="${READY_DENY:-/opt/csf-toolkit/data/archive/quarterly_csf_deny_ready.txt}"
 KERN_GLOB="${KERN_GLOB:-/var/log/kern.log*}"
+STAMP_FILE="${STAMP_FILE:-/opt/csf-toolkit/data/archive/.last_quarterly_mail}"
 
 # Reference date. The 00:00 run captures the ENTIRE previous day so that
 # 22:00-24:00 events are never missed and history does not reset at midnight.
@@ -793,6 +794,12 @@ echo "$new_history" | jq '
 # ============================================================
 # 90-DAY ARCHIVE COUNTS
 # ============================================================
+archive_start="N/A"
+if [ -f "$STAMP_FILE" ]; then
+    raw_ts=$(tr -d '[:space:]' < "$STAMP_FILE")
+    [[ "$raw_ts" =~ ^[0-9]+$ ]] && archive_start=$(date -d "@$raw_ts" '+%Y-%m-%d')
+fi
+
 archive_tracked=0
 [ -f "$MASTER_90D" ] && archive_tracked=$(jq 'length' "$MASTER_90D" 2>/dev/null || echo 0)
 
@@ -811,6 +818,7 @@ cat <<EOF2 > "$OUTPUT.tmp"
   "udp6_in": $udp6_in,
   "wg_udp_out": $wg_udp_out,
   "archive": {
+    "start_date": "$archive_start",
     "tracked_90d": $archive_tracked,
     "ready_for_deny": $archive_ready
   },
