@@ -65,14 +65,19 @@ Each module is self-contained. Use only what you need for your server.
 
 ---
 
-## Telemetry & SIEM Previews (`03-telemetry-siem`)
+## Telemetry & SIEM Interactive Demos (`03-telemetry-siem`)
 
-Live production dashboards included in the [03-telemetry-siem](./03-telemetry-siem/) module *(see the module's [README](./03-telemetry-siem/README.md#9-dashboard-screenshots) for all 12 dashboard views)*:
+Live walkthroughs of both production dashboards included in the [03-telemetry-siem](./03-telemetry-siem/) module *(see the module's [README](./03-telemetry-siem/README.md#9-dashboard-screenshots) for all 12 static screenshots)*:
 
-| IPset Blocklist Telemetry | Syslog SIEM & Threat Intelligence |
-| :---: | :---: |
-| ![CSF Blocklists Dashboard](./03-telemetry-siem/screenshots/CSF-Firewall-Report-Overview.png) | ![Syslog SIEM Dashboard](./03-telemetry-siem/screenshots/Syslog-Firewall-Report-Top-Overview.png) |
-| *Real-time netfilter drop counters, 24h velocity & 30-day history* | *Multi-log threat scoring, MaxMind/RBL/AbuseIPDB & custom regex hits* |
+### 1. IPset Blocklists Telemetry (`csf_blocklists_report.html`)
+*Real-time netfilter drop counters, 24h velocity & 30-day history*
+
+https://github.com/user-attachments/assets/afcb562e-8fc8-4dc4-96af-dc9f82c71ac5
+
+### 2. Syslog SIEM & Threat Intelligence (`syslog_telemetry_report.html`)
+*Multi-log threat scoring, MaxMind/RBL/AbuseIPDB, 90-day archive & CSF rule generator*
+
+https://github.com/user-attachments/assets/ffca6992-d561-4c43-881f-05492219c7d4
 
 ---
 
