@@ -785,7 +785,7 @@ function renderDashboard(data, hist) {
   const arch = data.archive || {};
   let startText = arch.start_date || "N/A";
   if (arch.start_date && arch.start_date !== "N/A") {
-    const passed = Math.floor((Date.now() - new Date(arch.start_date + "T00:00:00Z")) / 86400000);
+    const passed = Math.floor((Date.now() - new Date(arch.start_date + "T00:00:00")) / 86400000);
     const left = Math.max(0, 90 - passed);
     startText += ` (${left} days left)`;
   }
