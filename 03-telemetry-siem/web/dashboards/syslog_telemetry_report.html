@@ -199,6 +199,7 @@ div.card.p-3 a.btn{margin:15px 1px 1px 1px;
   <div class="card p-3">
     <h5 class="mb-2"><i class="fa fa-archive"></i> 90-Day Archive</h5>
     <ul class="small small-list">
+  	  <li>Start date: <span id="arch_start"></span></li>
       <li>Tracked IPs (90d): <span id="arch_tracked"></span></li>
       <li>Ready for csf.deny: <span id="arch_ready"></span></li>
     </ul>
@@ -782,6 +783,13 @@ function renderDashboard(data, hist) {
   document.getElementById("scan_quick").textContent = data.scan_alert;
 
   const arch = data.archive || {};
+  let startText = arch.start_date || "N/A";
+  if (arch.start_date && arch.start_date !== "N/A") {
+    const passed = Math.floor((Date.now() - new Date(arch.start_date + "T00:00:00Z")) / 86400000);
+    const left = Math.max(0, 90 - passed);
+    startText += ` (${left} days left)`;
+  }
+  document.getElementById("arch_start").textContent = startText;
   document.getElementById("arch_tracked").textContent = (arch.tracked_90d ?? 0).toLocaleString();
   document.getElementById("arch_ready").textContent = (arch.ready_for_deny ?? 0).toLocaleString();
   // Mail — backward compatibility: legacy JSON uses flat tls_errors/smtp_attempts, newer uses .mail
