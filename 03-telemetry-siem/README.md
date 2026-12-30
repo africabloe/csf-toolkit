@@ -149,7 +149,7 @@ Aggregates repeat offenders over a rolling 90-day window and produces ready-to-p
 * **Outputs & State:**
   * `/opt/csf-toolkit/data/archive/master_90d.json` (Self-pruning 90-day offender database, `chmod 600`)
   * `/opt/csf-toolkit/data/archive/quarterly_csf_deny_ready.txt` (Ready-to-review CIDR/IP block candidates, `chmod 600`)
-  * `/opt/csf-toolkit/data/archive/.last_quarterly_mail` (Hidden timestamp state file for the 90-day email alert)
+  * `/opt/csf-toolkit/data/archive/.last_quarterly_mail` (Hidden timestamp state file used for the 90-day email alert and the dashboard's window start date / countdown)
 * **Cron Schedule:** Hourly:
   ```cron
   5 * * * * /opt/csf-toolkit/bin/archive_block_suggestions.sh >> /var/log/csf-toolkit-archive.log 2>&1
