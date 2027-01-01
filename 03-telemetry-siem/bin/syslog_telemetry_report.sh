@@ -2,6 +2,8 @@
 
 ###############################################################################
 # syslog_telemetry_report.sh v3.2 — Multi-Log Telemetry & Per-IP Threat Engine
+# CSF Toolkit - Copyright (C) 2024-2027 africabloe
+# Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
 #
 # OPERATION:
 # 1. Parses daily events across kern.log, auth.log, mail.log, bind.log,
