@@ -1,5 +1,8 @@
 #!/bin/bash
 # =======================================================================
+# CSF Toolkit - Copyright (C) 2024-2027 africabloe
+# Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
+# =======================================================================
 # Temporary Stealth Mode Shield (/usr/local/csf/bin/csfpost.sh)
 # All rules are commented out (#) by default for safety.
 # Uncomment the option you want during an active attack, then run: csf -ra
