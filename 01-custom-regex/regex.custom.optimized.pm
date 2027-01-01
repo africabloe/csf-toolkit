@@ -1,8 +1,12 @@
 #!/usr/bin/perl
 ###############################################################################
 # Copyright 2006-2023, Way to the Web Limited
-# URL: http://www.configserver.com
+# URL: http://configserver.com
 # Email: sales@waytotheweb.com
+###############################################################################
+# Custom Rules & Single-Pass Engine:
+# CSF Toolkit - Copyright (C) 2024-2027 africabloe
+# Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
 ###############################################################################
 
 sub custom_line {
