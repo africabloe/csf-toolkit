@@ -1,5 +1,4 @@
 #!/bin/bash
-
 ###############################################################################
 # syslog_telemetry_report.sh v3.2 — Multi-Log Telemetry & Per-IP Threat Engine
 # CSF Toolkit - Copyright (C) 2024-2027 africabloe
