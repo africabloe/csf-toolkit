@@ -261,27 +261,18 @@ apache_attack_ips=$(awk '$1 >= 2 {printf "{\"ip\":\"%s\",\"hits\":%s},", $2, $1}
 # ============================================================
 # LFD BANS & CUSTOM REGEX TRIGGERS (lfd.log)
 # ============================================================
-lfd_total_bans=$(LFD_TODAY | grep -E "lfd\[[0-9]+\]: \(" | grep -iE "blocked|tempblock|permblock|denied" | wc -l)
-lfd_rules=$(LFD_TODAY \
-    | grep -E "lfd\[[0-9]+\]: \(" \
-    | grep -iE "blocked|tempblock|permblock|denied" \
-    | sed -nE 's/.*lfd\[[0-9]+\]: \(([^)]+)\).*/\1/p' \
-    | sort | uniq -c | sort -nr \
-    | awk '{printf "{\"rule\":\"%s\",\"count\":%s},", $2, $1}')
-[ -z "$lfd_rules" ] && lfd_rules="[]" || lfd_rules="[${lfd_rules%,}]"
-
-    # Extract actual offending IP & trigger rule from LFD (ignoring reverse-DNS PTR IPs inside parentheses)
+# Extract offending IP & trigger rule (custom "(rule)" or built-in "[TAG]"), ignoring reverse-DNS PTR IPs
 LFD_TODAY | awk '
-    /lfd\[[0-9]+\]: \(/ && tolower($0) ~ /(blocked|tempblock|permblock|denied)/ {
+    /lfd\[[0-9]+\]: / && tolower($0) ~ /(blocked|tempblock|permblock|denied)/ && tolower($0) !~ /removed/ {
         rule = ""
-        if (match($0, /lfd\[[0-9]+\]: \([^)]+\)/)) {
-            seg = substr($0, RSTART, RLENGTH)
-            sub(/^lfd\[[0-9]+\]: \(/, "", seg)
-            sub(/\)$/, "", seg)
-            rule = seg
-        }
         prefix = $0
-        sub(/^.*lfd\[[0-9]+\]: \([^)]+\) /, "", prefix)
+        sub(/^.*lfd\[[0-9]+\]: /, "", prefix)
+        if (match(prefix, /^\([^)]+\)/)) {
+            rule = substr(prefix, 2, RLENGTH - 2)
+            sub(/^\([^)]+\) /, "", prefix)
+        } else if (match(prefix, /\[[A-Z0-9_]+\][[:space:]]*$/)) {
+            rule = substr(prefix, RSTART + 1, RLENGTH - 2)
+        }
         idx = index(prefix, " (")
         if (idx > 0) {
             prefix = substr(prefix, 1, idx - 1)
@@ -310,8 +301,12 @@ else
     : > "$WORK/lfd_norm_pairs.txt"
 fi
 
-cut -f1 "$WORK/lfd_norm_pairs.txt" | sort | uniq -c | sort -nr > "$WORK/lfd_bans.txt"
+lfd_total_bans=$(wc -l < "$WORK/lfd_norm_pairs.txt")
+lfd_rules=$(cut -f2 "$WORK/lfd_norm_pairs.txt" | sort | uniq -c | sort -nr \
+    | awk '{printf "{\"rule\":\"%s\",\"count\":%s},", $2, $1}')
+[ -z "$lfd_rules" ] && lfd_rules="[]" || lfd_rules="[${lfd_rules%,}]"
 
+cut -f1 "$WORK/lfd_norm_pairs.txt" | sort | uniq -c | sort -nr > "$WORK/lfd_bans.txt"
 
 # ============================================================
 # TOP PORTS — kern.log
