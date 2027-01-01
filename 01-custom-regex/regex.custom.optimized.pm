@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 ###############################################################################
 # Copyright 2006-2023, Way to the Web Limited
-# URL: http://configserver.com
+# URL: http://www.configserver.com
 # Email: sales@waytotheweb.com
 ###############################################################################
 # Custom Rules & Single-Pass Engine:
