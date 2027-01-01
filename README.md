@@ -1,7 +1,7 @@
 # CSF Toolkit
 
 [![Version](https://img.shields.io/github/v/release/africabloe/csf-toolkit?label=Version&color=brightgreen)](https://github.com/africabloe/csf-toolkit/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/africabloe/csf-toolkit/blob/main/LICENSE)
+[![License: AGPL v3](https://img.shields.io/github/license/africabloe/csf-toolkit)](https://github.com/africabloe/csf-toolkit/blob/main/LICENSE)
 [![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04%20%7C%2024.04-E95420?logo=ubuntu&logoColor=white)](#tested-environment)
 [![CSF/LFD](https://img.shields.io/badge/CSF%2FLFD-Production-blue)](#tested-environment)
 
@@ -97,4 +97,7 @@ This repository is shared as documentation and working reference code for the co
 
 ## License
 
-MIT License — see [LICENSE](./LICENSE) for details.
+GNU Affero General Public License v3.0 (AGPL-3.0) — see [LICENSE](LICENSE) for details.
+
+**Attribution & Copyleft Notice:** You are free to use, study, modify, and distribute this toolkit, provided that you retain original author attribution (`africabloe`) and release any modified versions, derivative works, or hosted services under the same AGPL-3.0 license.
+
