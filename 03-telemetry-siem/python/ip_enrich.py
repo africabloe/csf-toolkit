@@ -2,6 +2,8 @@
 """
 ==============================================================================
 CSF Toolkit — IP Threat Intelligence & Enrichment Engine (ip_enrich.py)
+Copyright (C) 2024-2027 africabloe
+Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
 
 Requirements & Setup:
 1. Dependencies : python3-requests, python3-dnspython
