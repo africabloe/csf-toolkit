@@ -142,7 +142,7 @@ if (
         # DNS / Web (add 853 if DoT is open)
         53, 80, 443,
 
-        # Mail (add 110, 143 if plain POP3/IMAP are open)
+        # Mail (add 110, 143 if plain POP3/IMAP are open; remove 465, 587, 993, 995 if mail clients connect via VPN only)
         25, 465, 587, 993, 995,
 
         # VPN (change 1194 to your custom OpenVPN port if modified)
