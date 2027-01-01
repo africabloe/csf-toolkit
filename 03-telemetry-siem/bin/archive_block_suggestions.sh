@@ -1,6 +1,8 @@
 #!/bin/bash
 ###############################################################################
 # archive_block_suggestions.sh v3 (Single-File Rolling 90d Edition)
+# CSF Toolkit - Copyright (C) 2024-2027 africabloe
+# Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
 #
 # OPERATION:
 # 1. Reads syslog_report.json directly (without filling the disk with dozens
