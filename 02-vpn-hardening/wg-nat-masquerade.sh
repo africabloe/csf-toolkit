@@ -1,4 +1,6 @@
 #!/bin/bash
+# CSF Toolkit - Copyright (C) 2024-2027 africabloe
+# Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
 # Post-CSF VPN NAT Script (Ubuntu 24.04 iptables-nft) — Dynamic IP (MASQUERADE)
 # Target path on server: /usr/local/bin/wg-nat.sh
 
