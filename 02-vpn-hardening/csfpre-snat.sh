@@ -1,4 +1,6 @@
 #!/bin/bash
+# CSF Toolkit - Copyright (C) 2024-2027 africabloe
+# Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
 # CSF Pre-Firewall VPN Rules — Static IP (SNAT)
 # Target path on server: /usr/local/csf/bin/csfpre.sh
 
