@@ -1,6 +1,8 @@
 #!/bin/bash
 # ==============================================================================
 # CSF Blocklists Telemetry & Report Generator
+# CSF Toolkit - Copyright (C) 2024-2027 africabloe
+# Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
 #
 # Requirements & Setup:
 # 1. Dependencies : jq, ipset, iptables (and ip6tables if IPv6 is enabled)
