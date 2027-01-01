@@ -4,6 +4,10 @@
 # URL: http://www.configserver.com
 # Email: sales@waytotheweb.com
 ###############################################################################
+# Custom Rules:
+# CSF Toolkit - Copyright (C) 2024-2027 africabloe
+# Licensed under GNU AGPLv3 (https://github.com/africabloe/csf-toolkit)
+###############################################################################
 
 sub custom_line {
     my $line = shift;
