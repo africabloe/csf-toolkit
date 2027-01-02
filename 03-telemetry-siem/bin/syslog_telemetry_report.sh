@@ -596,6 +596,7 @@ while read -r count ip_raw ip; do
             3306|5432|6379|27017|9200) db_hits=$((db_hits+1)); port_risk=$((port_risk+20)) ;;
             23|2323|7547|5555|2577|1433) malware_hits=$((malware_hits+1)); port_risk=$((port_risk+25)) ;;
             2082|2083|2086|2087)  cpanel_hits=$((cpanel_hits+1)); port_risk=$((port_risk+10)) ;;
+            5060|5061) port_risk=$((port_risk+12)) ;; # SIP / VoIP scanners
             21|990)         port_risk=$((port_risk+8))  ;;
             110|143|993|995) port_risk=$((port_risk+5)) ;;
             8080|8443)      port_risk=$((port_risk+3))  ;;
