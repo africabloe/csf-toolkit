@@ -427,13 +427,22 @@ jq -r --argjson ips "$ips_json" '
 
     | map(tostring) | join("\u001f")' "$CACHE" > "$WORK/fields.tsv"
 
-# Targeted ports per IP with EXACT IP matching — single pass over kern.log
+# Targeted ports per IP with EXACT normalized IP matching — single pass over kern.log
 KERN_TODAY | awk '
     /SRC=/ && /DPT=/ {
         match($0, /SRC=[^ ]+/); s = substr($0, RSTART + 4, RLENGTH - 4)
         match($0, /DPT=[0-9]+/); p = substr($0, RSTART + 4, RLENGTH - 4)
-        print s, p
-    }' | sort -u > "$WORK/ip_ports.txt"
+        print s "\t" p
+    }' | sort -u > "$WORK/ip_ports_raw.txt"
+
+if [ -s "$WORK/ip_ports_raw.txt" ]; then
+    paste -d$'\t' \
+        <(cut -f1 "$WORK/ip_ports_raw.txt" | python3 "$ENRICH" --norm) \
+        <(cut -f2 "$WORK/ip_ports_raw.txt") \
+        | sort -u > "$WORK/ip_ports.txt"
+else
+    : > "$WORK/ip_ports.txt"
+fi
 
 while read -r count ip_raw ip; do
     [ -z "$ip" ] && continue
@@ -452,25 +461,36 @@ while read -r count ip_raw ip; do
         abuse_score="${abuse_score:-0}"; abuse_tor="${abuse_tor:-false}"; in_deny_cache="${in_deny_cache:-false}"
     fi
 
-    # Targeted ports for this IP (exact match from $WORK/ip_ports.txt)			 
-    ports=$(awk -v ip="$ip_raw" '$1 == ip {print $2}' "$WORK/ip_ports.txt" | sort -n | uniq)
+    # Targeted ports for this IP (exact normalized match from $WORK/ip_ports.txt)
+    ports=$(awk -F'\t' -v ip="$ip" '$1 == ip {print $2}' "$WORK/ip_ports.txt" | sort -n | uniq)
     lfd_tags="${lfd_rules_map[$ip]:-}"
+
+    # Map non-kern LFD rules to unambiguous ports (e.g., 53) or service names (never raw rule tags)
+    svc_labels=""
+    if [ -n "$lfd_tags" ]; then
+        while IFS= read -r tag; do
+            case "$tag" in
+                bindcache|bindaxfr|LF_BIND) ports=$(printf '%s\n53\n' "$ports" | grep -E '^[0-9]+$' | sort -n | uniq) ;;
+                apache_bad_bot|LF_HTACCESS|LF_MODSEC) svc_labels=$(printf '%s\napache\n' "$svc_labels") ;;
+                mysaslmatch|postfix_rate_limit|postfix_tls_abuse|LF_SMTPAUTH) svc_labels=$(printf '%s\npostfix\n' "$svc_labels") ;;
+                dovecot_auth_bruteforce|LF_POP3D|LF_IMAPD) svc_labels=$(printf '%s\ndovecot\n' "$svc_labels") ;;
+                LF_SSHD) svc_labels=$(printf '%s\nsshd\n' "$svc_labels") ;;
+                LF_WEBMIN) svc_labels=$(printf '%s\nwebmin\n' "$svc_labels") ;;
+            esac
+        done < <(printf '%s\n' "$lfd_tags" | tr ',' '\n')
+        svc_labels=$(printf '%s\n' "$svc_labels" | grep -v '^$' | sort -u)
+    fi
 
     if [ -z "$ports" ]; then
         unique_ports=0
-        if [ -n "$lfd_tags" ]; then
-            ports_json=$(printf '%s\n' "$lfd_tags" | tr ',' '\n' | jq -Rn '[inputs | select(length > 0)]')
+        if [ -n "$svc_labels" ]; then
+            ports_json=$(printf '%s\n' "$svc_labels" | jq -Rn '[inputs | select(length > 0)]')
         else
             ports_json="[]"
         fi
     else
         unique_ports=$(echo "$ports" | wc -l)
-        # If port numbers exist, preserve numbers + any application tags (e.g., apache_bad_bot, mysaslmatch)
-        app_tags=""
-        if [ -n "$lfd_tags" ]; then
-            app_tags=$(printf '%s\n' "$lfd_tags" | tr ',' '\n' | grep -Ev '^(port_probe|hidden_ssh_probe|admin_probe|honeypot_probe|masscan_detect|masscan_ipv6_detect|zmap_detect)$' || true)
-        fi
-        ports_json=$( { echo "$ports"; [ -n "$app_tags" ] && echo "$app_tags"; } | jq -Rn '[inputs | select(length > 0) | (tonumber? // .)]' )
+        ports_json=$( { echo "$ports"; [ -n "$svc_labels" ] && echo "$svc_labels"; } | jq -Rn '[inputs | select(length > 0) | (tonumber? // .)]' )
     fi
 
     # ============================================================
