@@ -740,7 +740,7 @@ spikes=$(KERN_TODAY \
     | grep "DPT=" \
     | sed -E 's/.*DPT=([0-9]+).*/\1/' \
     | sort -n | uniq -c | sort -nr \
-    | awk '$1 > 5000 {printf "{\"port\":%s,\"hits\":%s},", $2, $1}')
+    | awk '$1 > 50 {printf "{\"port\":%s,\"hits\":%s},", $2, $1}')
 [ -z "$spikes" ] && spikes="[]" || spikes="[${spikes%,}]"
 
 # ============================================================
@@ -751,7 +751,7 @@ bruteforce=$(KERN_TODAY \
     | sed -E 's/.*SRC=([0-9a-fA-F:.]+).*/\1/' \
     | grep -vE "$EXCLUDE_RE" \
     | sort | uniq -c | sort -nr \
-    | awk '$1 > 200 {printf "{\"ip\":\"%s\",\"hits\":%s},", $2, $1}')
+    | awk '$1 > 10 {printf "{\"ip\":\"%s\",\"hits\":%s},", $2, $1}')
 [ -z "$bruteforce" ] && bruteforce="[]" || bruteforce="[${bruteforce%,}]"
 
 # ============================================================
