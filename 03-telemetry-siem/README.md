@@ -138,6 +138,7 @@ Parses daily firewall and service logs in a single pass, enriches offending IPs 
   * Set your own server IPv4/IPv6 addresses in `EXCLUDE_IPS` (escape dots in IPv4 with `\.` and separate entries with `|`).
 * **LFD & Custom Regex Integration (`01-custom-regex`):** Parses `/var/log/lfd.log` triggers for both custom rule tags (`honeypot_probe`, `apache_bad_bot`, `port_probe`, `masscan_detect`, `zmap_detect`, `hidden_ssh_probe`, `mysaslmatch`, etc.) from [`01-custom-regex`](../01-custom-regex/) and built-in CSF triggers (`PS_LIMIT`, `LF_SSHD`, `CT_LIMIT`, etc.), highlighting them directly in the dashboard and per-IP risk scoring.
 * **Interactive Dashboard Controls:** Click any table column header (`<th>`) for client-side alphanumeric and natural numeric sorting (ascending/descending), adjust live risk thresholds dynamically, and generate ready-to-paste `csf -d` / `csf.deny` rules.
+* **Alert Threshold Tuning (`spikes` & `bruteforce`):** Because active LFD/regex rules ban repeat offenders within 1–5 hits (suppressing further `kern.log` entries via `chain_DENY`), the dashboard alert thresholds in `syslog_telemetry_report.sh` are calibrated at `>= 50` daily hits per port for **Port Spikes** and `>= 10` daily hits per IP for **Brute-Force Attempts**—adjust these values in `# SPIKES` and `# BRUTE FORCE` for higher-volume servers.
 
 ---
 
